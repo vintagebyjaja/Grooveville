@@ -240,7 +240,7 @@ export async function stripe(env, method, path, form, opts) {
     if (result.r.status === 400 && /^branding_settings(?:$|[.\[])/.test(param || "")) {
       console.warn("stripe_checkout_branding_rejected", { requestId: result.r.headers.get("request-id"), param, code: result.j.error?.code });
       for (const key of [...body.keys()]) if (key.startsWith("branding_settings[")) body.delete(key);
-      delete headers["stripe-version"];
+      if (form.managed_payments === undefined) delete headers["stripe-version"];
       result = await send();
     }
   } else result = await send();
