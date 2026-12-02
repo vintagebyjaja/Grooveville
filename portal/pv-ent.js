@@ -26,16 +26,15 @@ function eventShowcase(events) {
   ).join("") + '</ul>';
 }
 PV.views.events = async () => {
-  const result = await PV.api("events").catch(() => null);
+  const result = await PV.api("events", undefined, { anonymous: true }).catch(() => null);
   const events = result?.events || [];
-  const slugs = [...new Set(events.filter(e => e.host?.verified).map(e => e.host.slug))].slice(0, 6);
-  const profiles = await Promise.allSettled(slugs.map(slug => PV.api("hostpage?slug=" + encodeURIComponent(slug))));
-  const hosts = profiles.flatMap(p => p.status === "fulfilled" && p.value.host?.verified ? [p.value.host] : []);
+  const hosts = [...new Map(events.filter(e => e.host?.slug).map(e => [e.host.slug, e.host])).values()]
+    .sort((a, b) => Number(b.verified) - Number(a.verified)).slice(0, 6);
   const eventsBody = events.length ? '<div class="pvcards">' + events.map(eventCard).join("") + '</div>'
-    : '<p class="pvempty">' + (!result ? "Event listings are temporarily unavailable." : result.closed ? "Ticketing opens soon." : "No public events are currently listed.") + '</p>';
+    : '<p class="pvempty">' + (!result ? 'Event listings are temporarily unavailable. <button class="pvbtn sm" data-act="pv-events-retry">Try again</button>' : result.closed ? "Ticketing opens soon." : "No public events are currently listed.") + '</p>';
   const hostBody = hosts.length ? '<div class="pvcards">' + hosts.map(h =>
     '<a class="pvcardx" href="#h/' + E(h.slug) + '"><div class="pvcb"><b>' + E(h.name) + ' ' + PV.badge(h) + '</b></div></a>'
-  ).join("") + '</div>' : '<p class="pvempty">No verified hosts with upcoming public events are currently featured.</p>';
+  ).join("") + '</div>' : '<p class="pvempty">No hosts with upcoming public events are currently listed.</p>';
   const hosting = '<a class="pvbtn lg" href="#host">' + (PV.me.signedIn ? "Host dashboard" : "Host an event") + '</a>' +
     (PV.me.signedIn ? "" : '<button class="pvbtn lg" data-act="pv-host-signin">Host sign in</button>');
   return PV.publicLanding({
@@ -47,13 +46,14 @@ PV.views.events = async () => {
     showcase: eventShowcase(events),
     actions: hosting,
     content: PV.publicSection("Upcoming events", '<p><a class="pvbtn" href="#my-tickets">My tickets</a></p>' + eventsBody, true) +
-      PV.publicSection("Featured hosts", hostBody) +
+      PV.publicSection("Hosts with upcoming events", hostBody) +
       PV.publicInfo([
         ["ticket", "Secure ticketing", "Buy tickets as a guest. Keep your digital ticket and show its QR code at the door."],
         ["users", "Create your event", "Use Grooveville ticketing for your own event or book a Grooveville venue. Manage sales and check-in from the host dashboard."],
       ]) + PV.publicSection("Host access", '<div class="pvrow">' + hosting + '</div>'),
   });
 };
+PV.acts["pv-events-retry"] = () => PV.refresh();
 PV.acts["pv-host-signin"] = () => PV.signin("in", () => PV.go("#host"));
 PV.views.ent = async () => {
   const j = await PV.api("events");
