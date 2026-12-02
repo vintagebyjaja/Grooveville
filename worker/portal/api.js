@@ -1,3 +1,4 @@
+import { ticketAccountsApi } from "./ticket-accounts.js";
 /* /api/p/* : Grooveville Portals router. Rentals, Entertainment and Administration share this backend,
    but every handler checks who is asking on the server: customers only ever see their own records. */
 import { J, db, who, settings, pj, one, all, run, now, rid, ipOf, uaOf, signLink, checkLink, FILE_RE, stripeMode, stripeVerify, sha256, clean, limited, audit } from "./core.js";
@@ -113,6 +114,7 @@ export async function portalApi(req, env, ctx, h) {
     if (/^\/api\/p\/(?:invite(?:\/|$)|host\/invites(?:\/|$)|admin\/invites(?:\/|$))/.test(p)) return await inviteApi(C);
     if (p.startsWith("/api/p/admin")) return await adminApi(C);
     if (p.startsWith("/api/p/finance") || p.startsWith("/api/p/settlement") || p.startsWith("/api/p/pay")) return await financeApi(C);
+    if (p.startsWith("/api/p/ticket-account/")) return await ticketAccountsApi(C);
     return await entApi(C);
   } catch (e) { const msg = String(e && e.message || e); if (!/CHECK constraint/.test(msg) && !e.status) console.log("portal", p, e && e.stack); if (/CHECK constraint/.test(msg)) return J({ error: "Not enough availability left for that. Please refresh and try again.", code: "capacity" }, 409); return J({ error: e.status ? msg : "Something went wrong. Please try again.", detail: e.status ? undefined : msg.slice(0, 200) }, e.status || 500) }
 }

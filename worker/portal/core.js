@@ -142,15 +142,21 @@ FROM audit a JOIN portal_support_threads t ON t.id='legacy-' || a.id
 WHERE a.action='support_message' AND json_valid(a.data)
 AND NOT EXISTS (SELECT 1 FROM portal_support_replies r WHERE r.thread_id=t.id)`
 ];
+const TICKET_ACCOUNT_SCHEMA = [
+`CREATE TABLE IF NOT EXISTS ticket_accounts (email TEXT PRIMARY KEY, id TEXT UNIQUE NOT NULL, nickname TEXT NOT NULL DEFAULT '', share_history INTEGER NOT NULL DEFAULT 0)`,
+`CREATE TABLE IF NOT EXISTS ticket_access (hash TEXT PRIMARY KEY, email TEXT NOT NULL, kind TEXT NOT NULL, expires INTEGER NOT NULL)`,
+`CREATE INDEX IF NOT EXISTS ticket_access_expiry ON ticket_access(expires)`,
+`CREATE INDEX IF NOT EXISTS orders_ticket_email ON orders(lower(email))`
+];
 let READY = null;
 export async function db(env) {
   if (!env.PORTAL_DB) throw Object.assign(new Error("The portal database (D1 binding PORTAL_DB) isn't connected yet."), { status: 503 });
   if (!READY) READY = (async () => {
     const D = env.PORTAL_DB;
     const current = await D.prepare("SELECT MAX(v) AS v FROM schema_version").first().catch(() => null);
-    if (current?.v >= 8) return;
+    if (current?.v >= 9) return;
     const schema = current?.v >= 1 ? [] : SCHEMA;
-    await D.batch([...schema, ...(current?.v >= 2 ? [] : [MANUAL_HOST_PAYMENTS]), ...(current?.v >= 3 ? [] : SPECIAL_INVITES_SCHEMA), ...(current?.v >= 4 ? [] : PROFILE_SCHEMA), ...(current?.v >= 5 ? [] : [BUYER_PROCESSING_SCHEMA]), ...(current?.v >= 6 ? [] : BUSINESS_FINANCE_SCHEMA), ...(current?.v >= 7 ? [] : [GROOVE_READS_FINANCE]), ...SUPPORT_SCHEMA, "INSERT INTO schema_version (v) SELECT 8 WHERE NOT EXISTS (SELECT 1 FROM schema_version WHERE v >= 8)"].map(sql => D.prepare(sql)));
+    await D.batch([...schema, ...(current?.v >= 2 ? [] : [MANUAL_HOST_PAYMENTS]), ...(current?.v >= 3 ? [] : SPECIAL_INVITES_SCHEMA), ...(current?.v >= 4 ? [] : PROFILE_SCHEMA), ...(current?.v >= 5 ? [] : [BUYER_PROCESSING_SCHEMA]), ...(current?.v >= 6 ? [] : BUSINESS_FINANCE_SCHEMA), ...(current?.v >= 7 ? [] : [GROOVE_READS_FINANCE]), ...(current?.v >= 8 ? [] : SUPPORT_SCHEMA), ...TICKET_ACCOUNT_SCHEMA, "INSERT INTO schema_version (v) SELECT 9 WHERE NOT EXISTS (SELECT 1 FROM schema_version WHERE v >= 9)"].map(sql => D.prepare(sql)));
   })().catch(e => { READY = null; throw e });
   await READY; return env.PORTAL_DB;
 }

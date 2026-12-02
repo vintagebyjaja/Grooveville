@@ -46,7 +46,7 @@ PV.views.events = async () => {
     browse: "Explore events",
     showcase: eventShowcase(events),
     actions: hosting,
-    content: PV.publicSection("Upcoming events", eventsBody, true) +
+    content: PV.publicSection("Upcoming events", '<p><a class="pvbtn" href="#my-tickets">My tickets</a></p>' + eventsBody, true) +
       PV.publicSection("Featured hosts", hostBody) +
       PV.publicInfo([
         ["ticket", "Secure ticketing", "Buy tickets as a guest. Keep your digital ticket and show its QR code at the door."],
@@ -119,10 +119,85 @@ PV.views.order = async ({ parts, qs }) => {
   const o = parts[1] || "", j = await PV.api("order?o=" + encodeURIComponent(o)), d = j.order, e = j.event;
   if (d.status === "pending" && pollN < 15) { pollN++; setTimeout(() => { if (location.hash.startsWith("#order/" + o)) PV.refresh() }, 3000) } else pollN = 0;
   const head = '<div class="pvpanel glass noprint"><div class="pvph"><div><div class="pvlbl">Order ' + E(d.id) + '</div><h2 style="margin:4px 0">' + E(e.title) + '</h2><p class="muted">' + E(when(e.start)) + ' · ' + E(e.venue || "") + (e.address ? " · " + E(e.address) : "") + '</p></div><span class="pvpill ' + (d.status === "paid" ? "ok" : d.status === "pending" ? "warn" : "bad") + '">' + E({ paid: "Confirmed", pending: "Confirming payment…", partially_refunded: "Partially refunded", refunded: "Refunded", expired: "Expired", canceled: "Canceled", disputed: "Under review" }[d.status] || d.status) + '</span></div>' +
-    '<p class="pvnote">' + d.qty + ' ticket' + (d.qty === 1 ? "" : "s") + ' · ' + $m(d.total_cents) + (d.processing_cents ? " (includes " + $m(d.processing_cents) + " processing)" : "") + (d.discount_cents ? " (saved " + $m(d.discount_cents) + ")" : "") + (d.refunded_cents ? " · refunded " + $m(d.refunded_cents) : "") + ' · sent to ' + E(d.email) + '</p>' + (j.tickets.length ? '<div class="pvrow" style="margin-top:12px"><button class="pvbtn" onclick="print()">' + PV.ic("down") + 'Print / save tickets</button><a class="pvbtn" href="#e/' + E(e.slug) + '">Event page</a></div>' : '') + '</div>';
+    '<p class="pvnote">' + d.qty + ' ticket' + (d.qty === 1 ? "" : "s") + ' · ' + $m(d.total_cents) + (d.processing_cents ? " (includes " + $m(d.processing_cents) + " processing)" : "") + (d.discount_cents ? " (saved " + $m(d.discount_cents) + ")" : "") + (d.refunded_cents ? " · refunded " + $m(d.refunded_cents) : "") + ' · sent to ' + E(d.email) + '</p>' + (j.tickets.length ? '<div class="pvrow" style="margin-top:12px"><button class="pvbtn" data-act="pv-ticket-pdf" data-order="' + E(o) + '">' + PV.ic("down") + 'Save tickets as PDF</button><a class="pvbtn" href="#e/' + E(e.slug) + '">Event page</a><a class="pvbtn" href="#my-tickets">My tickets</a><a class="pvbtn" href="#my-tickets?event=' + E(e.slug) + '">Who’s going</a></div>' : '') + '</div>';
   const T = j.tickets.map(t => '<div class="pvticket"><div class="qr">' + (t.status === "valid" ? GVQR.svg(ORIGIN() + "/#t/" + t.token, { label: "Ticket QR code " + t.code }) : '<div style="aspect-ratio:1;display:grid;place-items:center;color:#a33;font-weight:800">VOID</div>') + '</div><div><div class="pvlbl">' + E(t.type || "Ticket") + '</div><h3 style="margin:4px 0">' + E(e.title) + '</h3><p>' + E(when(e.start)) + '</p><p class="muted">' + E(e.venue || "") + '</p><p style="margin-top:10px"><b>' + E(t.attendee || d.name) + '</b></p><p class="pvcode">' + E(t.code) + '</p>' + (t.status !== "valid" ? '<span class="pvpill bad">' + E(t.status) + '</span>' : t.checked_in_at ? '<span class="pvpill">Checked in ' + PV.dt(t.checked_in_at) + '</span>' : '<p class="pvnote">Show this QR code at the door. Each ticket admits one person once.</p>') + '</div></div>').join("");
   return pubShell(null, head + '<div style="height:18px"></div>' + (d.status === "pending" ? '<div class="pvempty">Waiting for Stripe to confirm your payment. This page updates by itself.</div>' : T || '<div class="pvempty">No tickets on this order.</div>'));
 };
+PV.acts["pv-ticket-pdf"] = async button => {
+  const j = await PV.api("order?o=" + encodeURIComponent(button.dataset.order));
+  const { PDFDocument, StandardFonts, rgb } = await PV.esign.pdflib();
+  const pdf = await PDFDocument.create(), font = await pdf.embedFont(StandardFonts.Helvetica);
+  for (const ticket of j.tickets) {
+    const page = pdf.addPage([432, 576]);
+    const line = (text, y, size) => {
+      const value = PV.esign.ansi(text);
+      const width = font.widthOfTextAtSize(value, size);
+      page.drawText(value, { x: 34, y, size: Math.min(size, size * 364 / (width || 1)), font });
+    };
+    line("GROOVEVILLE ENTERTAINMENT", 533, 14);
+    line(j.event.title, 490, 24);
+    line(when(j.event.start), 455, 14);
+    line([j.event.venue, j.event.address].filter(Boolean).join(" · "), 434, 12);
+    line(ticket.type || "Ticket", 397, 14);
+    line(ticket.attendee || j.order.name, 375, 14);
+    if (ticket.status === "valid") {
+      const matrix = GVQR.encode(ORIGIN() + "/#t/" + ticket.token), cell = 234 / matrix.length;
+      const x = (432 - matrix.length * cell) / 2;
+      matrix.forEach((row, iy) => row.forEach((dark, ix) => {
+        if (dark) page.drawRectangle({ x: x + ix * cell, y: 335 - (iy + 1) * cell, width: cell, height: cell, color: rgb(0, 0, 0) });
+      }));
+    } else line("VOID", 220, 32);
+    line(ticket.code, 60, 16);
+  }
+  const file = new Blob([await pdf.save()], { type: "application/pdf" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(file);
+  link.download = "Grooveville-tickets-" + j.order.id + ".pdf";
+  link.textContent = "Open or download PDF";
+  link.className = "pvbtn";
+  button.replaceWith(link);
+  link.addEventListener("click", () => setTimeout(() => URL.revokeObjectURL(link.href), 60000), { once: true });
+  link.click();
+};
+
+PV.views.wallet = async ({ qs }) => {
+  const key = qs.get("key"), event = qs.get("event");
+  const endpoint = "ticket-account/";
+  if (key) return pubShell(null, '<div class="pvpanel"><h2>Open your ticket wallet</h2><button class="pvbtn pk" data-act="pv-wallet-verify" data-key="' + E(key) + '">Continue to my tickets</button><p><a href="#my-tickets">Request a new sign-in link</a></p></div>');
+  let wallet;
+  try { wallet = await PV.api(endpoint + "wallet"); }
+  catch (error) {
+    if (error.status !== 401) throw error;
+    return pubShell(null, '<div class="pvpanel"><h2>My tickets</h2><p class="pvnote">Use the email from your order. We’ll send you a one-time sign-in link.</p><form id="pvwallet" onsubmit="return false"><label class="pvf"><span>Ticket email</span><input class="pvin" name="email" type="email" autocomplete="email" required></label><button class="pvbtn pk" data-act="pv-wallet-send">Email my sign-in link</button><p role="status" class="pvnote"></p></form></div>');
+  }
+  const links = '<div class="pvrow"><a class="pvbtn" href="#my-tickets">My tickets</a><button class="pvbtn" data-act="pv-wallet-logout">Sign out</button></div>';
+  if (event) {
+    const base = '#my-tickets?event=' + encodeURIComponent(event);
+    const j = await PV.api(endpoint + "guests?event=" + encodeURIComponent(event) + "&guest=" + encodeURIComponent(qs.get("guest") || ""));
+    const guests = j.guests.map(g => '<a class="pvbtn" href="' + E(base + "&guest=" + encodeURIComponent(g.id)) + '">' + E(g.nickname) + '</a>').join(" ");
+    const past = j.profile?.history.map(e => '<p><a href="#e/' + E(e.slug) + '">' + E(e.title) + '</a> · ' + E(when(e.start)) + '</p>').join("");
+    return pubShell(null, '<div class="pvpanel">' + links + '<h2>Who’s going</h2><div class="pvrow">' + (guests || '<p>No guests have shared a name yet.</p>') + '</div>' + (j.profile ? '<h3>' + E(j.profile.nickname) + '</h3>' + (past || '<p>No shared past events.</p>') : '') + '</div>');
+  }
+  const rows = wallet.orders.map(o => '<p><a href="#order/' + E(o.id + "." + o.view_token) + '">' + E(o.title) + '</a> · ' + E(when(o.start)) + '</p>').join("");
+  return pubShell(null, '<div class="pvpanel">' + links + '<h2>Your tickets and past orders</h2>' + (rows || '<p>No confirmed orders yet.</p>') + '</div><div class="pvpanel" style="margin-top:16px"><h2>Guest profile</h2><p class="pvnote">Enter a first name or nickname to appear to fellow ticket holders at public events. Leave it blank to stay private.</p><form id="pvwallet" onsubmit="return false"><label class="pvf"><span>First name or nickname</span><input class="pvin" name="nickname" maxlength="32" value="' + E(wallet.profile.nickname) + '"></label><label class="pvchk"><input type="checkbox" name="history"' + (wallet.profile.history ? " checked" : "") + '> Share past public events where my order was checked in</label><button class="pvbtn pk" data-act="pv-wallet-profile">Save profile</button></form></div>');
+};
+
+PV.acts["pv-wallet-send"] = async button => {
+  const f = button.form;
+  if (!f.reportValidity()) return;
+  await PV.api("ticket-account/send", { email: f.elements.email.value });
+  f.querySelector("[role=status]").textContent = "If there are confirmed tickets for that email, check your inbox for a link.";
+};
+PV.acts["pv-wallet-verify"] = async button => {
+  await PV.api("ticket-account/verify", { key: button.dataset.key });
+  location.replace("#my-tickets");
+};
+PV.acts["pv-wallet-logout"] = async () => { await PV.api("ticket-account/logout", {}); PV.go("#my-tickets"); };
+PV.acts["pv-wallet-profile"] = async button => {
+  await PV.api("ticket-account/profile", { nickname: button.form.elements.nickname.value, history: button.form.elements.history.checked });
+  PV.toast("Profile saved.");
+};
+
 PV.views.ticket = async ({ parts }) => {
   const tok = parts[1] || ""; let j; try { j = await PV.api("ticket?token=" + encodeURIComponent(tok)) } catch (e) { return pubShell(null, '<div class="pvres bad">Ticket not found</div>') }
   const t = j.ticket; if (j.staff) { PV.after = () => { const b = document.querySelector('[data-act="pv-admit"]'); if (b && !t.checked_in_at && t.status === "valid") b.focus() } }
