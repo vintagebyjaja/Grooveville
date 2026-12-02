@@ -152,12 +152,18 @@ export async function entApi(C) {
       const lineItems = disc ? [{ quantity: 1, price_data: { currency: "usd", unit_amount: ticketTotal, product_data: { name: e.title + " · " + qty + " ticket" + (qty > 1 ? "s" : "") + " (code " + promo + ")" } } }] : items.map(({ t, q }) => ({ quantity: q, price_data: { currency: "usd", unit_amount: t.price_cents, product_data: { name: e.title + " · " + t.name } } }));
       if (processing) lineItems.push({ quantity: 1, price_data: { currency: "usd", unit_amount: processing, product_data: { name: "Ticket processing fee" } } });
       const sess = await stripe(env, "POST", "checkout/sessions", { mode: "payment", customer_email: email, client_reference_id: id, expires_at: Math.floor(Date.now() / 1000) + 30 * 60 + 15,
-        line_items: lineItems,
+        // Event tickets use Grooveville’s standard Checkout and settlement flow.
+        managed_payments: { enabled: false }, line_items: lineItems,
         metadata: { gvp: "order", order: id, event: e.id }, payment_intent_data: { metadata: { gvp: "order", order: id, event: e.id }, description: "Tickets: " + e.title + (host && !host.grooveville ? " (hosted by " + host.name + ")" : "") },
         success_url: base + "/#order/" + id + "." + tok + "?paid=1", cancel_url: base + "/#e/" + e.slug + "?cancel=" + id + "." + tok + (invite ? "&invite=" + invite.token : "") }, { idem: "order-" + id, fetcher: C.fetcher });
       await run(D, "UPDATE orders SET stripe_session = ? WHERE id = ?", sess.id, id); await audit(D, u ? u.uid : "guest", "order_started", "order", id, { total, qty, session: sess.id });
       return J({ ok: true, url: sess.url, order: id });
-    } catch (er) { await releaseOrder(D, o, "canceled"); throw er }
+    } catch (er) {
+      await releaseOrder(D, o, "canceled");
+      if (!er.stripeStatus) throw er;
+      console.error("ticket_checkout_failed", { order: id, status: er.stripeStatus, code: er.stripe?.code, requestId: er.requestId });
+      return J({ error: "Ticket checkout couldn’t open. Please try again. Reference: " + id }, 502);
+    }
   }
   if (p === "/api/p/order") {
     const [id, t] = String(url.searchParams.get("o") || "").split("."); const o = await one(D, "SELECT * FROM orders WHERE id = ?", id || ""); if (!o || !t || o.view_token !== t) return J({ error: "Order not found" }, 404);
