@@ -43,7 +43,9 @@ export async function issueTickets(env, D, o, base) {
   const have = await one(D, "SELECT COUNT(*) AS n FROM tickets WHERE order_id = ?", o.id); if (have.n) return [];
   const items = await all(D, "SELECT * FROM order_items WHERE order_id = ?", o.id), att = pj(o.attendees, []), T = []; let i = 0;
   for (const it of items) for (let k = 0; k < it.qty; k++) { const t = { id: rid(12), token: rid(24), code: (rid(4) + rid(4)).toUpperCase(), type: it.ticket_type_id, att: clean(att[i++] || o.name, 80) }; T.push(t) }
-  await D.batch(T.map(t => D.prepare("INSERT INTO tickets (id, token, code, order_id, event_id, ticket_type_id, attendee, status) VALUES (?,?,?,?,?,?,?,'valid')").bind(t.id, t.token, t.code, o.id, o.event_id, t.type, t.att)));
+  const records = T.map(t => D.prepare("INSERT INTO tickets (id, token, code, order_id, event_id, ticket_type_id, attendee, status) VALUES (?,?,?,?,?,?,?,'valid')").bind(t.id, t.token, t.code, o.id, o.event_id, t.type, t.att));
+  if (o.email) records.push(D.prepare("INSERT OR IGNORE INTO ticket_accounts (email,id) VALUES (?,?)").bind(o.email.toLowerCase(), rid(24)));
+  await D.batch(records);
   const e = await one(D, "SELECT title, start FROM events WHERE id = ?", o.event_id);
   if (o.email) await mail(env, o.email, "Your tickets: " + (e ? e.title : "Grooveville event"), "Thanks for your order" + (o.name ? ", " + o.name : "") + ".\n\n" + (e ? e.title + "\n" + fmtWhen(e.start) + "\n\n" : "") + "Your " + T.length + " ticket" + (T.length > 1 ? "s" : "") + " (with QR codes): " + base + "/#order/" + o.id + "." + o.view_token + "\n\nShow the QR code at the door. Keep this link private: anyone with it can use the tickets.").catch(() => { });
   return T;

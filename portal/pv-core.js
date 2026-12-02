@@ -98,7 +98,7 @@ PV.sigBlock = (p, opts) => { opts = opts || {}; const name = PV.fullName(p); ret
 PV.loading = t => '<div class="pv' + (window.GV && PV.isLight(GV.S.route) ? ' pvl' : '') + '"><div class="pvbody" style="grid-template-columns:1fr"><main class="pvmain"><p class="muted pvloading" role="status">' + E(t || "Loading…") + '</p></main></div></div>';
 PV.err = (msg, setup) => setup === "d1" ? '<div class="pvbanner">The portal database isn’t connected yet. See PORTALS-SETUP.md (create the D1 database <b>grooveville-portal</b>).</div>' : '<div class="pvbanner bad">' + E(msg) + '</div>';
 /* ---------- routing ---------- */
-const ROUTES = [[/^rentals(\/|$)/, "rentals"], [/^entertainment$/, "ent"], [/^events$/, "events"], [/^invite\//, "invite"], [/^e\//, "event"], [/^[ho]\//, "hostpage"], [/^host(\/|$)/, "host"], [/^account$/, "account"], [/^sign\//, "sign"], [/^order\//, "order"], [/^t\//, "ticket"], [/^checkin(\/|$)/, "checkin"], [/^verify$/, "verify"], [/^team-portals(\/|$)/, "admin"]];
+const ROUTES = [[/^rentals(\/|$)/, "rentals"], [/^entertainment$/, "ent"], [/^events$/, "events"], [/^invite\//, "invite"], [/^e\//, "event"], [/^[ho]\//, "hostpage"], [/^host(\/|$)/, "host"], [/^account$/, "account"], [/^sign\//, "sign"], [/^order\//, "order"], [/^my-tickets$/, "wallet"], [/^t\//, "ticket"], [/^checkin(\/|$)/, "checkin"], [/^verify$/, "verify"], [/^team-portals(\/|$)/, "admin"]];
 const previewRoute = /^(?:rentals(?:\/(?:browse|item\/[^/]+))?|events|entertainment|[eho]\/[^/]+)$/;
 const previewBar = () => '<nav class="pv-preview-bar" aria-label="Public preview"><strong>Public preview</strong><a href="#rentals">Rentals</a><a href="#events">Events</a><a class="pvbtn pk sm" href="/#' + E(founderReturn) + '">Back to founder tools</a></nav>';
 PV.previewLink = (area, route) => '/?portal-preview=1&return=' + encodeURIComponent(route.split("?")[0]) + '#' + area;
@@ -108,7 +108,7 @@ window.pvRoute = function (r) {
   if (!hit) return null;
   const uid = fb()?.uid || null, key = JSON.stringify([r, uid]);
   if (document.getElementById("pvroot")?.dataset.keep !== key) setTimeout(pvMount, 0);
-  const cached = PV.html[r];
+  const cached = hit[1] === "wallet" ? null : PV.html[r];
   const inner = '<div id="pvroot" data-r="' + E(r) + '" data-keep="' + E(key) + '">' + ((cached?.uid === uid && cached.body) || PV.loading(hit[1] === "admin" ? "Opening founder tools…" : undefined)) + '</div>';
   const workspace = ["admin", "account", "host"].includes(hit[1]);
   return '<div class="' + (workspace ? "pv-full-page" : hit[1] === "rentals" || hit[1] === "events" ? "pv-destination" : "wrap") + '">' + (publicPreview ? previewBar() : '') + inner + '</div>';
@@ -118,7 +118,7 @@ window.pvMount = async function (force) {
   const root = document.getElementById("pvroot"); if (!root) return; const r = root.dataset.r, n = ++PV.mountN;
   const path = r.split("?")[0], qs = new URLSearchParams(r.split("?")[1] || ""), parts = path.split("/"), hit = ROUTES.find(([re]) => re.test(path));
   const uid = fb()?.uid || null;
-  try { await PV.loadMe(force); if (uid !== (fb()?.uid || null) || n !== PV.mountN) return; const html = await PV.views[hit[1]]({ r, path, parts, qs }); if (uid !== (fb()?.uid || null) || n !== PV.mountN || !document.getElementById("pvroot") || document.getElementById("pvroot").dataset.r !== r) return; PV.html[r] = { uid, body: html }; root.innerHTML = html; if (PV.after) { const a = PV.after; PV.after = null; try { await a(root) } catch (e) { console.warn(e) } } }
+  try { await PV.loadMe(force); if (uid !== (fb()?.uid || null) || n !== PV.mountN) return; const html = await PV.views[hit[1]]({ r, path, parts, qs }); if (uid !== (fb()?.uid || null) || n !== PV.mountN || !document.getElementById("pvroot") || document.getElementById("pvroot").dataset.r !== r) return; if (hit[1] !== "wallet") PV.html[r] = { uid, body: html }; root.innerHTML = html; if (PV.after) { const a = PV.after; PV.after = null; try { await a(root) } catch (e) { console.warn(e) } } }
   catch (e) { console.warn(e); if (n === PV.mountN) root.innerHTML = '<div class="pv' + (PV.isLight(r) ? ' pvl' : '') + '"><div class="pvbody" style="grid-template-columns:1fr"><main class="pvmain">' + PV.err(e.name === "TimeoutError" ? "The portal took too long to respond. Reload to try again." : e.message, e.j && e.j.setup) + '</main></div></div>' }
 };
 PV.refresh = () => { PV.meAt = 0; return pvMount(true) };
