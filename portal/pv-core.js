@@ -23,9 +23,9 @@ PV.api = async function (path, body, opts) {
   if (publicPreview && (method !== "GET" || !/^(status|events|event|hostpage|rentals\/(listings|availability))$/.test(path.split("?")[0]))) {
     throw new Error("This action is unavailable in public preview.");
   }
-  const h = {}; const u = fb(); if (u) h.authorization = "Bearer " + await u.getIdToken();
+  const h = {}; const u = opts.anonymous || path.startsWith("ticket-account/") ? null : fb(); if (u) h.authorization = "Bearer " + await u.getIdToken();
   let b; if (body instanceof Blob || body instanceof ArrayBuffer || body instanceof Uint8Array) { b = body; h["content-type"] = opts.type || (body.type || "application/octet-stream") } else if (body) { b = JSON.stringify(body); h["content-type"] = "application/json" }
-  const r = await fetch("/api/p/" + path, { method, headers: h, body: b, ...(method === "GET" ? { signal: AbortSignal.timeout(12000) } : {}) });
+  const r = await fetch("/api/p/" + path, { method, headers: h, body: b, ...(method === "GET" && typeof AbortSignal.timeout === "function" ? { signal: AbortSignal.timeout(12000) } : {}) });
   if (opts.raw) return r; const j = await r.json().catch(() => ({ error: "The server didn't answer (" + r.status + ")" }));
   if (!r.ok) throw Object.assign(new Error(j.error || "Something went wrong"), { status: r.status, j }); return j;
 };
