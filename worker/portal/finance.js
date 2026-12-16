@@ -70,7 +70,6 @@ export async function financeApi(C) {
     const due = c.amount_cents - c.paid_cents; if (due < 50) return J({ error: "Nothing left to pay" }, 400);
     const sess = await stripe(env, "POST", "checkout/sessions", {
       mode: "payment",
-      managed_payments: { enabled: false },
       client_reference_id: c.id,
       customer_email: u.email || undefined,
       line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: due, product_data: { name: c.description, description: "Payee: " + (c.landlord || "Grooveville LLC") } } }],
