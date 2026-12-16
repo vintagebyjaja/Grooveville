@@ -229,6 +229,8 @@ export async function stripe(env, method, path, form, opts) {
   const hostedCheckout = method === "POST" && path === "checkout/sessions" && (!form?.ui_mode || form.ui_mode === "hosted");
   let result;
   if (hostedCheckout) {
+    // Grooveville collects directly through standard Stripe Checkout for every paid product.
+    body.set("managed_payments[enabled]", "false");
     const settings = {
       display_name: "Grooveville LLC",
       background_color: "#FFF9F4",
@@ -246,14 +248,17 @@ export async function stripe(env, method, path, form, opts) {
     if (result.r.status === 400 && /^branding_settings(?:$|[.\[])/.test(param || "")) {
       console.warn("stripe_checkout_branding_rejected", { requestId: result.r.headers.get("request-id"), param, code: result.j.error?.code });
       for (const key of [...body.keys()]) if (key.startsWith("branding_settings[")) body.delete(key);
-      if (form.managed_payments === undefined) delete headers["stripe-version"];
       result = await send();
     }
   } else result = await send();
   const { r, j } = result;
-  if (!r.ok) throw Object.assign(new Error(j.error?.message || "Stripe error (" + r.status + ")"), {
-    status: 502, stripeStatus: r.status, stripe: j.error, requestId: r.headers.get("request-id"),
-  });
+  if (!r.ok) {
+    if (hostedCheckout) console.error("stripe_checkout_failed", { requestId: r.headers.get("request-id"), status: r.status, code: j.error?.code });
+    const message = hostedCheckout ? "We couldn’t open checkout. Please try again." : j.error?.message || "Stripe error (" + r.status + ")";
+    throw Object.assign(new Error(message), {
+      status: 502, stripeStatus: r.status, stripe: j.error, requestId: r.headers.get("request-id"),
+    });
+  }
   return j;
 }
 export async function stripeVerify(secret, payload, header) {
