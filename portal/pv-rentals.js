@@ -110,7 +110,12 @@ async function item(id) {
 PV.acts["pv-request"] = async t => { const f = document.getElementById("pvreq"), F = new FormData(f); const b = { listing: t.dataset.id, start: F.get("start"), end: F.get("end"), qty: Number(F.get("qty") || 1), note: F.get("note") };
   for (const k of ["license", "insurance"]) { const file = F.get(k); if (file && file.size) b[k + "_key"] = (await PV.upload(file, "license")).key }
   try { await PV.api("rentals/request", b) } catch (e) { if (e.j && e.j.code === "profile") { PV.toast(e.message); location.hash = "#account"; return } throw e } PV.toast("Request sent. Grooveville will review it."); location.hash = "#rentals/requests" };
-PV.acts["pv-pay"] = async t => { const j = await PV.api("pay", { charge: t.dataset.id }); location.href = j.url };
+PV.acts["pv-pay"] = async t => {
+  const { url } = await PV.api("pay", { charge: t.dataset.id });
+  const checkout = new URL(url);
+  if (checkout.protocol !== "https:") throw new Error("Invalid checkout URL");
+  location.assign(checkout.href);
+};
 PV.acts["pv-req-cancel"] = async t => { if (!confirm("Cancel this request?")) return; await PV.api("rentals/request/cancel", { id: t.dataset.id }); PV.refresh() };
 PV.acts["pv-req-info"] = async t => { const v = prompt("Your reply to Grooveville"); if (!v) return; await PV.api("rentals/request/info", { id: t.dataset.id, info: v }); PV.refresh() };
 PV.acts["pv-docdl"] = async t => { const j = await PV.api("doc?id=" + encodeURIComponent(t.dataset.id)); if (!j.doc.final) throw new Error("The signed copy isn’t ready yet"); location.href = j.doc.final };

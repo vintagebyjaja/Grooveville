@@ -16,7 +16,13 @@ const TYPES = { account: /^image\/(png|jpeg|webp)$/, pub: /^image\/(png|jpeg|web
 
 export async function portalApi(req, env, ctx, h) {
   const url = new URL(req.url), p = url.pathname; let D;
-  try { D = await db(env) } catch (e) { return J({ error: e.message, setup: "d1" }, 503) }
+  try { D = await db(env) } catch (e) {
+    if (p === "/api/p/pay") {
+      console.error("rental_checkout_database_unavailable", e);
+      return J({ error: "We couldn’t open checkout. Please try again." }, 503);
+    }
+    return J({ error: e.message, setup: "d1" }, 503);
+  }
   try {
     /* Stripe webhook (portal endpoint) */
     if (p === "/api/p/stripe" && req.method === "POST") {
@@ -116,7 +122,12 @@ export async function portalApi(req, env, ctx, h) {
     if (p.startsWith("/api/p/finance") || p.startsWith("/api/p/settlement") || p.startsWith("/api/p/pay")) return await financeApi(C);
     if (p.startsWith("/api/p/ticket-account/")) return await ticketAccountsApi(C);
     return await entApi(C);
-  } catch (e) { const msg = String(e && e.message || e); if (!/CHECK constraint/.test(msg) && !e.status) console.log("portal", p, e && e.stack); if (/CHECK constraint/.test(msg)) return J({ error: "Not enough availability left for that. Please refresh and try again.", code: "capacity" }, 409); return J({ error: e.status ? msg : "Something went wrong. Please try again.", detail: e.status ? undefined : msg.slice(0, 200) }, e.status || 500) }
+  } catch (e) {
+    if (p === "/api/p/pay") {
+      console.error("rental_checkout_failed", { status: e.stripeStatus, code: e.stripe?.code, requestId: e.requestId, error: e.stripeStatus ? undefined : e.stack });
+      return J({ error: "We couldn’t open checkout. Please try again." }, e.status || 500);
+    }
+    const msg = String(e && e.message || e); if (!/CHECK constraint/.test(msg) && !e.status) console.log("portal", p, e && e.stack); if (/CHECK constraint/.test(msg)) return J({ error: "Not enough availability left for that. Please refresh and try again.", code: "capacity" }, 409); return J({ error: e.status ? msg : "Something went wrong. Please try again.", detail: e.status ? undefined : msg.slice(0, 200) }, e.status || 500) }
 }
 export async function portalCron(env, fetcher) { if (!env.PORTAL_DB) return; const D = await db(env); const S = await settings(D); await rentalsCron(env, D, S, fetcher).catch(e => console.log("rentals cron", e)); await entCron(env, D, S, fetcher).catch(e => console.log("ent cron", e)); await docsCron(D).catch(() => { }) }
 export async function portalStripe(env, ev, fetcher) { const D = await db(env); return stripeEvent(env, D, ev, fetcher) }

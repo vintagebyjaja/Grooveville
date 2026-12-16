@@ -68,7 +68,17 @@ export async function financeApi(C) {
     const c = await one(D, "SELECT * FROM charges WHERE id = ? AND uid = ?", String(b.charge || ""), u.uid); if (!c) return J({ error: "Not found" }, 404); if (!["open", "failed"].includes(c.status)) return J({ error: "This is already paid" }, 409);
     if (C.mode === "off") return J({ error: "Online payments aren't connected yet" }, 503); if (C.mode === "live" && !S.payments_live) return J({ error: "Online payments open soon." }, 403);
     const due = c.amount_cents - c.paid_cents; if (due < 50) return J({ error: "Nothing left to pay" }, 400);
-    const sess = await stripe(env, "POST", "checkout/sessions", { mode: "payment", client_reference_id: c.id, customer_email: u.email || undefined, line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: due, product_data: { name: c.description, description: "Payee: " + (c.landlord || "Grooveville LLC") } } }], metadata: { gvp: "charge", charge: c.id }, payment_intent_data: { metadata: { gvp: "charge", charge: c.id, kind: c.kind }, description: c.description }, success_url: base + "/#rentals/history?paid=" + c.id, cancel_url: base + "/#rentals/pay" }, { idem: "chg-" + c.id + "-" + due + "-" + Math.floor(Date.now() / 18e5), fetcher: C.fetcher });
+    const sess = await stripe(env, "POST", "checkout/sessions", {
+      mode: "payment",
+      managed_payments: { enabled: false },
+      client_reference_id: c.id,
+      customer_email: u.email || undefined,
+      line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: due, product_data: { name: c.description, description: "Payee: " + (c.landlord || "Grooveville LLC") } } }],
+      metadata: { gvp: "charge", charge: c.id },
+      payment_intent_data: { metadata: { gvp: "charge", charge: c.id, kind: c.kind }, description: c.description },
+      success_url: base + "/#rentals/history?paid=" + c.id,
+      cancel_url: base + "/#rentals/pay",
+    }, { idem: "chg-" + c.id + "-" + due + "-" + Math.floor(Date.now() / 18e5), fetcher: C.fetcher });
     await audit(D, u.uid, "payment_started", "charge", c.id, { amount: due }); return J({ url: sess.url });
   }
   if (p === "/api/p/settlement" && req.method === "GET") {

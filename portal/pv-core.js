@@ -97,6 +97,21 @@ PV.shell = function (o, body) {
 PV.sigBlock = (p, opts) => { opts = opts || {}; const name = PV.fullName(p); return '<div class="pvsig">' + (name ? '<div class="pvcursive">' + E(name) + '</div><div class="pvprinted">' + E(name) + '</div>' : '<p class="muted">Add your legal name to create your signature.</p>') + '</div>' };
 PV.loading = t => '<div class="pv' + (window.GV && PV.isLight(GV.S.route) ? ' pvl' : '') + '"><div class="pvbody" style="grid-template-columns:1fr"><main class="pvmain"><p class="muted pvloading" role="status">' + E(t || "Loading…") + '</p></main></div></div>';
 PV.err = (msg, setup) => setup === "d1" ? '<div class="pvbanner">The portal database isn’t connected yet. See PORTALS-SETUP.md (create the D1 database <b>grooveville-portal</b>).</div>' : '<div class="pvbanner bad">' + E(msg) + '</div>';
+PV.rentalError = (root, payment, status) => {
+  const signin = status === 401;
+  const heading = signin ? "Sign in to continue" : payment ? "We couldn’t open checkout" : "We couldn’t load this Rentals page";
+  const message = signin ? "Open your Rentals account to continue." : payment
+    ? "Return to Payments to check your balance and try again. If you already submitted a payment, check Payment History first."
+    : "Try again in a moment. If the problem continues, contact Rentals Support.";
+  root.innerHTML = '<div class="pv"><div class="pvbody" style="grid-template-columns:1fr"><main class="pvmain"><section class="pvpanel" aria-labelledby="pv-rental-error">' +
+    '<div class="pvlbl">Grooveville Rentals</div><h1 id="pv-rental-error" tabindex="-1">' + heading + '</h1><p>' + message + '</p>' +
+    '<div class="pvrow" style="margin-top:16px">' +
+    (signin ? '<button class="pvbtn pk" data-act="pv-signin">Sign in</button>' : '<button class="pvbtn pk" data-act="pv-rental-retry">' + (payment ? "Back to Payments" : "Try again") + '</button>') +
+    (payment ? '<a class="pvbtn" href="#rentals/history">Payment History</a>' : '') +
+    '<a class="pvbtn" href="mailto:jaja+grooveville-billing@vybr8.live">Contact Rentals Support</a></div></section></main></div></div>';
+  root.querySelector("#pv-rental-error").focus();
+};
+
 /* ---------- routing ---------- */
 const ROUTES = [[/^rentals(\/|$)/, "rentals"], [/^entertainment$/, "ent"], [/^events$/, "events"], [/^invite\//, "invite"], [/^e\//, "event"], [/^[ho]\//, "hostpage"], [/^host(\/|$)/, "host"], [/^account$/, "account"], [/^sign\//, "sign"], [/^order\//, "order"], [/^my-tickets$/, "wallet"], [/^t\//, "ticket"], [/^checkin(\/|$)/, "checkin"], [/^verify$/, "verify"], [/^team-portals(\/|$)/, "admin"]];
 const previewRoute = /^(?:rentals(?:\/(?:browse|item\/[^/]+))?|events|entertainment|[eho]\/[^/]+)$/;
@@ -119,7 +134,7 @@ window.pvMount = async function (force) {
   const path = r.split("?")[0], qs = new URLSearchParams(r.split("?")[1] || ""), parts = path.split("/"), hit = ROUTES.find(([re]) => re.test(path));
   const uid = fb()?.uid || null;
   try { await PV.loadMe(force); if (uid !== (fb()?.uid || null) || n !== PV.mountN) return; const html = await PV.views[hit[1]]({ r, path, parts, qs }); if (uid !== (fb()?.uid || null) || n !== PV.mountN || !document.getElementById("pvroot") || document.getElementById("pvroot").dataset.r !== r) return; if (hit[1] !== "wallet") PV.html[r] = { uid, body: html }; root.innerHTML = html; if (PV.after) { const a = PV.after; PV.after = null; try { await a(root) } catch (e) { console.warn(e) } } }
-  catch (e) { console.warn(e); if (n === PV.mountN) root.innerHTML = '<div class="pv' + (PV.isLight(r) ? ' pvl' : '') + '"><div class="pvbody" style="grid-template-columns:1fr"><main class="pvmain">' + PV.err(e.name === "TimeoutError" ? "The portal took too long to respond. Reload to try again." : e.message, e.j && e.j.setup) + '</main></div></div>' }
+  catch (e) { console.warn(e); if (n !== PV.mountN) return; if (hit[1] === "rentals") return PV.rentalError(root, path === "rentals/pay", e.status); root.innerHTML = '<div class="pv' + (PV.isLight(r) ? ' pvl' : '') + '"><div class="pvbody" style="grid-template-columns:1fr"><main class="pvmain">' + PV.err(e.name === "TimeoutError" ? "The portal took too long to respond. Reload to try again." : e.message, e.j && e.j.setup) + '</main></div></div>' }
 };
 PV.refresh = () => { PV.meAt = 0; return pvMount(true) };
 PV.go = h => { if (location.hash === h) PV.refresh(); else location.hash = h };
@@ -145,9 +160,16 @@ PV.signin = function (mode, then) {
 window.pvAct = function (a, t, ev) {
   if (!/^pv-/.test(a)) return false; if (ev && t.tagName === "A") ev.preventDefault();
   const fn = PV.acts[a]; if (!fn) return true;
-  (async () => { if (t.dataset.busy) return; try { if (t.tagName === "BUTTON") { t.dataset.busy = 1; t.disabled = true } await fn(t, ev) } catch (e) { PV.toast(e.message || "Something went wrong") } finally { if (t.isConnected && t.tagName === "BUTTON") { delete t.dataset.busy; t.disabled = false } } })();
+  (async () => { if (t.dataset.busy) return; try { if (t.tagName === "BUTTON") { t.dataset.busy = 1; t.disabled = true } await fn(t, ev) } catch (e) {
+    const root = t.closest("#pvroot");
+    if (root?.isConnected && /^rentals(?:[/?]|$)/.test(root.dataset.r)) {
+      console.warn(e);
+      PV.rentalError(root, a === "pv-pay", e.status);
+    } else if (a !== "pv-pay") PV.toast(e.message || "Something went wrong");
+  } finally { if (t.isConnected && t.tagName === "BUTTON") { delete t.dataset.busy; t.disabled = false } } })();
   return true;
 };
+PV.acts["pv-rental-retry"] = () => PV.refresh();
 PV.acts["pv-signin"] = () => PV.signin("in"); PV.acts["pv-signup"] = () => PV.signin("up");
 PV.acts["pv-google"] = async () => { const p = new firebase.auth.GoogleAuthProvider(); await firebase.auth().signInWithPopup(p); GV.closeModal(); PV.meAt = 0; const next = PV.authNext; PV.authNext = null; setTimeout(next || PV.refresh, 400) };
 PV.acts["pv-reset"] = () => {
