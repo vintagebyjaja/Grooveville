@@ -112,7 +112,7 @@ export async function entApi(C) {
     try {
       const sess = await stripe(env, "POST", "checkout/sessions", { mode: "payment", customer_email: email, client_reference_id: id, expires_at: Math.floor(Date.now() / 1000) + 30 * 60 + 15,
         line_items: disc ? [{ quantity: 1, price_data: { currency: "usd", unit_amount: total, product_data: { name: e.title + " · " + qty + " ticket" + (qty > 1 ? "s" : "") + " (code " + promo + ")" } } }] : items.map(({ t, q }) => ({ quantity: q, price_data: { currency: "usd", unit_amount: t.price_cents, product_data: { name: e.title + " · " + t.name } } })),
-        metadata: { gvp: "order", order: id, event: e.id }, payment_intent_data: { metadata: { gvp: "order", order: id, event: e.id }, transfer_group: "ev_" + e.id, description: "Tickets: " + e.title + (host && !host.grooveville ? " (hosted by " + host.name + ")" : "") },
+        metadata: { gvp: "order", order: id, event: e.id }, payment_intent_data: { metadata: { gvp: "order", order: id, event: e.id }, description: "Tickets: " + e.title + (host && !host.grooveville ? " (hosted by " + host.name + ")" : "") },
         success_url: base + "/#order/" + id + "." + tok + "?paid=1", cancel_url: base + "/#e/" + e.slug + "?cancel=" + id + "." + tok }, { idem: "order-" + id, fetcher: C.fetcher });
       await run(D, "UPDATE orders SET stripe_session = ? WHERE id = ?", sess.id, id); await audit(D, u ? u.uid : "guest", "order_started", "order", id, { total, qty, session: sess.id });
       return J({ ok: true, url: sess.url, order: id });
