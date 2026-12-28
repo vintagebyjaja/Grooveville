@@ -347,6 +347,8 @@ export default {
     const url = new URL(req.url);
     const guide = guidePath(url.pathname);
     if (guide) {
+      // Pause the public Guide during migration; keep its API and existing access controls intact.
+      if (env.MUSIC_ENABLED === "false" && !guide.startsWith("/api/")) return Response.redirect(url.origin + "/#home", 302);
       const gate = await guideAccess(req, env, guide, { verifyIdToken, fsField });
       if (gate) return gate;
       try {
@@ -375,7 +377,7 @@ export default {
     const asset = await env.ASSETS.fetch(req);
     // Reversible temporary UI pause: only applies to HTML pages served by this Worker.
     if (env.MUSIC_ENABLED === "false" && (asset.headers.get("content-type") || "").includes("text/html") && ["/", "/index.html", "/grooveville.html"].includes(url.pathname)) {
-      return new HTMLRewriter().on("head", { element(el) { el.append('<style>a[href="#music"],a[href^="#music/"],a[href^="#song/"],a[href^="#artist/"],a[href^="#album/"],a[href^="#playlist/"],a[href^="#charts"],a[href="#songrate"],a[href="#b-ent/music"],a[href="#b-ent/artists"],a[href="#b-ent/radio"],a[href="#b-music"],a[href^="#ent-library"],a[href^="#ent-upload"],a[href^="#ent-artists"],a[href^="#ent-albums"],a[href^="#ent-playlists"],a[href^="#ent-soundon"],a[href^="#ent-songrate"],a[href^="#ent-charts"],a[href^="#ent-verify"],[data-act="sound"],#mp{display:none!important}</style><script>(function(){function pauseMusic(){if(/^#(?:music(?:[/?]|$)|song\\/|artist\\/|album\\/|playlist\\/|charts(?:[/?]|$)|songrate(?:[/?]|$)|b-music(?:[/?]|$)|b-ent\\/(?:music|artists|radio)(?:[/?]|$)|ent-(?:library|upload|artists|albums|playlists|soundon|songrate|charts|verify)(?:[/?]|$))/.test(location.hash))location.replace("#b-ent");}try{sessionStorage.removeItem("gvSound")}catch(e){}pauseMusic();window.addEventListener("hashchange",pauseMusic,true)})();</script>', {html:true}); } }).transform(asset);
+      return new HTMLRewriter().on("head", { element(el) { el.append('<style>.nav-media,.mm-media,.guide-project,a[href="#reads"],a[href^="#reads/"],a[href^="#reads?"],a[href^="/#reads"],a[href="/guide"],a[href^="/guide/"],a[href="#live"],a[href^="#live/"],a[href="#tv"],a[href^="#tv/"],a[href="#b-ent/live"],a[href="#b-ent/tv"],a[href="#music"],a[href^="#music/"],a[href^="#song/"],a[href^="#artist/"],a[href^="#album/"],a[href^="#playlist/"],a[href^="#charts"],a[href="#songrate"],a[href="#b-ent/music"],a[href="#b-ent/artists"],a[href="#b-ent/radio"],a[href="#b-music"],a[href^="#ent-library"],a[href^="#ent-upload"],a[href^="#ent-artists"],a[href^="#ent-albums"],a[href^="#ent-playlists"],a[href^="#ent-soundon"],a[href^="#ent-songrate"],a[href^="#ent-charts"],a[href^="#ent-verify"],[data-act="sound"],#mp{display:none!important}</style><script>(function(){function pauseMusic(){if(/^#reads(?:[/?]|$)/.test(location.hash)){location.replace("#home");return;}if(/^#(?:live(?:[/?]|$)|tv(?:[/?]|$)|b-ent\\/(?:live|tv)(?:[/?]|$)|music(?:[/?]|$)|song\\/|artist\\/|album\\/|playlist\\/|charts(?:[/?]|$)|songrate(?:[/?]|$)|b-music(?:[/?]|$)|b-ent\\/(?:music|artists|radio)(?:[/?]|$)|ent-(?:library|upload|artists|albums|playlists|soundon|songrate|charts|verify)(?:[/?]|$))/.test(location.hash))location.replace("#b-ent");}try{sessionStorage.removeItem("gvSound")}catch(e){}pauseMusic();window.addEventListener("hashchange",pauseMusic,true)})();</script>', {html:true}); } }).transform(asset);
     }
     return asset;
   },
