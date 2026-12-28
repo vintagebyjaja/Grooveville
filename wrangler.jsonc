@@ -4,15 +4,14 @@
   "name": "grooveville",
   "main": "worker/index.js",
   "compatibility_date": "2025-06-01",
-  // Configure new-account preview bindings in Cloudflare Previews Base; the old account's D1 ID is intentionally omitted.
+  // Configure preview bindings in Cloudflare Previews Base if needed.
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
     "run_worker_first": true
   },
-  // Account migration: R2 is optional until the new account has a bucket.
-  // Restore by creating a private R2 bucket, then uncommenting:
-  // "r2_buckets": [{ "binding": "STUDIO_BUCKET", "bucket_name": "grooveville-studio" }],
+  // New account R2 bucket for existing portal, flyer and media uploads. Keep private.
+  "r2_buckets": [{ "binding": "STUDIO_BUCKET", "bucket_name": "grooveville-studio" }],
   // Restored November Grooveville Rentals + Entertainment data, imported into the new account.
   // Keep this explicit database ID to avoid creating or rebinding an empty database on deployment.
   "d1_databases": [{ "binding": "PORTAL_DB", "database_name": "grooveville-portal-recovered", "database_id": "d8eb8ae3-115d-4ce1-aa78-6be9ea49dc87" }],
@@ -28,8 +27,7 @@
   "triggers": { "crons": ["*/2 * * * *"] },
   "vars": {
     "FIREBASE_PROJECT_ID": "groovevillellc",
-    // Restore R2_BUCKET_NAME when the bucket is connected.
-    // "R2_BUCKET_NAME": "grooveville-studio",
+    "R2_BUCKET_NAME": "grooveville-studio",
     "MUSIC_ENABLED": "false",
     "SITE_URL": "https://grooveville.org"
   },
