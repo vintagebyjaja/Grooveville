@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Grooveville LLC, The Creative House: nine companies, one Groove, rooted in Charlotte, NC.">
+<meta name="description" content="Grooveville LLC, The Creative House: entertainment, rentals and Shadow Crown Universe, rooted in Charlotte, NC.">
 <meta name="theme-color" content="#0C0C0E">
 <script src="/groove-future.js?v=groove-future-2"></script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Grooveville LLC">
 <meta property="og:title" content="Grooveville | The Creative House">
-<meta property="og:description" content="Different worlds. One Groove. Nine companies, Grooveville LIVE and The Unc &amp; Neph Show, from Charlotte, NC.">
+<meta property="og:description" content="Different worlds. One Groove. Entertainment, rentals and Shadow Crown Universe, from Charlotte, NC.">
 <meta property="og:url" content="https://grooveville.org/">
 <meta property="og:image" content="https://grooveville.org/media/og-share-v2.jpg">
 <meta property="og:image:width" content="1200">
@@ -1556,7 +1556,7 @@ html.fbopen{overflow:hidden}
 </style>
 
 <link rel="stylesheet" href="/portal/portal.css?v=groove-future-2">
-<link rel="stylesheet" href="/groove-future.css?v=groove-future-3">
+<link rel="stylesheet" href="/groove-future.css?v=groove-future-4">
 </head>
 <body>
 <header class="nav"><div class="wrap">
@@ -1628,6 +1628,11 @@ const BR = Object.fromEntries(BRANDS.map(b=>[b.id,b]));
 /* the nine companies on the Groove Vine (Music now lives under Entertainment) */
 const VORDER=["aec","vybr8","pathd","aelio","ent","scu","wit","rentals","w4w"];
 const VENTURES = ()=>{const o=b=>{const v=Number(brandInfo(b.id).order);return isFinite(v)&&v>0?v:VORDER.indexOf(b.id)+100};return BRANDS.filter(b=>b.id!=="hq"&&!b.division).sort((a,b)=>o(a)-o(b))};
+/* Hide inactive ventures publicly; keep the full registry for historical records and founder tools. */
+const PUBLIC_COMPANY_IDS=["scu"], PUBLIC_SERVICE_IDS=["hq","ent","rentals","scu"];
+const publicCompanies=()=>BRANDS.filter(b=>PUBLIC_COMPANY_IDS.includes(b.id));
+const publicServices=()=>BRANDS.filter(b=>PUBLIC_SERVICE_IDS.includes(b.id));
+const tuckedCompanyLink=h=>/^#b-(?!scu(?:[/?]|$)|hq(?:[/?]|$)|ent(?:[/?]|$)|rentals(?:[/?]|$))/.test(String(h||""))||/(?:^|\/\/)(?:www\.)?(?:aelio\.live|vybr8\.live|mypathd\.com|w4w\.store|drawup\.studio)(?:[/:?#]|$)/i.test(String(h||""));
 const TYPES = [
   {id:"meeting", label:"Meeting"}, {id:"hours", label:"Work hours"}, {id:"expense", label:"Money spent"},
   {id:"receipt", label:"Receipt"}, {id:"income", label:"Money in"}, {id:"note", label:"Note"}
@@ -1881,7 +1886,7 @@ function mediaNav(){
   const live=LV.live&&LV.live.live;
   return '<details class="nav-media"><summary'+(active?' class="on"':'')+'>Media <span aria-hidden="true">⌄</span></summary>'+
     '<div class="nav-media-links"><a href="#music">Media Hub</a><a href="#live">'+(live?'<i class="ldot" aria-hidden="true"></i>':'')+'Watch Live</a>'+
-    '<a href="#tv">Grooveville TV</a><a href="#b-ent/radio">Grooveville Radio</a></div></details>';
+    '<a href="#tv">Grooveville TV</a><a href="#events">Events</a></div></details>';
 }
 document.addEventListener("click", e=>{
   const menu=$(".nav-media[open]");
@@ -1900,17 +1905,16 @@ function navLinks(){
   const team=r.startsWith("team");
   $("#links").innerHTML=
     '<a href="#home"'+(r==="home"?' class="on"':'')+'>Home</a>'+
-    '<a href="#vine"'+(r==="vine"||r==="brands"||r.startsWith("b-")?' class="on"':'')+'>Ecosystem</a>'+
+    '<a href="#b-scu"'+(r==="vine"||r==="brands"||r.startsWith("b-scu")?' class="on"':'')+'>Shadowcrown</a>'+
     '<a href="#rentals"'+(/^rentals(?:[/?]|$)/.test(r)?' class="on"':'')+'>Rentals</a>'+
     '<a href="#events"'+(/^(events|entertainment|e\/|h\/|host)/.test(r)?' class="on"':'')+'>Events</a>'+
     (window.GrooveFuture?.paused?"":mediaNav())+
     '<a href="#calendar"'+on("calendar")+'>Calendar</a>'+
     '<a href="#collab"'+on("collab")+'>Collaborate</a>'+
     '<a href="#story"'+on("story")+'>Our Story</a>'+
-    '<a href="#groove"'+(["groove","signin","join"].includes(r)||r.startsWith("portal")?' class="on"':'')+'>Groove Team</a>'+
+    '<a href="#groove"'+(["groove","signin","join"].includes(r)||r.startsWith("portal")||r.startsWith("team")?' class="on"':'')+'>Groove Team</a>'+
     (!S.isAdmin&&SR().checked&&studioAccess()?'<a href="#studio" class="team'+(r.startsWith("studio")?' on':'')+'">Studio</a>':'')+
-    (!S.isAdmin&&S.csRole?'<a href="#content" class="team'+(r==="content"?' on':'')+'">Content</a>':'')+
-    (S.isAdmin?'<a href="#team" class="team'+(team||r.startsWith("studio")?' on':'')+'">Back Office</a>':'');
+    (!S.isAdmin&&S.csRole?'<a href="#content" class="team'+(r==="content"?' on':'')+'">Content</a>':'');
   mobileNav();
 }
 
@@ -1966,7 +1970,10 @@ function upcomingPublic(brand,n){
 
 const pnext=(h,l)=>'<div class="pnext"><a href="'+h+'">'+l+' <span class="arrowbtn" aria-hidden="true">→</span></a></div>';
 function viewHome(){
-  const H=siteCfg("home"),SH=stv("home"),acc=ACCENTS[SH.accent]||ACCENTS.peach;
+  const H={...siteCfg("home")},SH={...stv("home")},acc=ACCENTS[SH.accent]||ACCENTS.peach;
+  if(/\b(?:nine|9) companies\b/i.test(H.heroP||""))H.heroP="Entertainment, rentals and the world of Shadow Crown Universe.";
+  if(/\b(?:nine|9) companies\b/i.test(SH.kicker2||""))SH.kicker2="Entertainment. Rentals. Stories.";
+  if(/^(?:#vine|#brands)$/.test(SH.heroLink||"")||tuckedCompanyLink(SH.heroLink)){SH.heroLink="#b-scu";SH.heroBtn="Explore Shadowcrown";}
   const parts={quick:homeQuick(SH.quick),story:homeStory(SH.story)},order=(Array.isArray(SH.order)?SH.order:["quick","story"]).filter(k=>parts[k]!==undefined);
   Object.keys(parts).forEach(k=>{if(!order.includes(k))order.push(k)});
   const bot=order.map(k=>parts[k]).filter(Boolean).join("");
@@ -1984,11 +1991,11 @@ function quickThumb(it){
     if(it.link==="#live"){const e=(LV.live&&LV.live.live&&LV.live)||(LV.eps||[])[0];const th=e&&(e.thumb||e.thumbnail);if(th)return '<img src="'+esc(th)+'" alt="" loading="lazy">'}
     if(/^#tv/.test(it.link)){const v=pubList(MU().tvVideos)[0];if(v&&v.thumb)return '<img src="'+esc(v.thumb)+'" alt="" loading="lazy">'}
   }catch(e){}
-  const dflt={"#music":"card-ent","#live":"gv-ent","#vine":"gv-box","#brands":"gv-box","#story":"gv-story","#collab":"gv-collab"}[it.link];
+  const dflt={"#b-scu":"sc-cover","#music":"card-ent","#live":"gv-ent","#vine":"gv-box","#brands":"gv-box","#story":"gv-story","#collab":"gv-collab"}[it.link];
   if(dflt&&ASSETS[dflt])return '<img src="'+esc(ASSETS[dflt])+'" alt="" loading="lazy">';
   const c=["#F4A987","#b7a1e5","#68d4d0","#e8c27a"];const n=String(it.label||"x").length;return sculpt(n+3,c[n%4],c[(n+1)%4],"#2a1d26");
 }
-function homeQuick(q){if(!q||q.on===false)return "";const items=(q.items||[]).filter(it=>it&&it.label&&(!window.GrooveFuture?.paused||!/^#(?:music|live|tv|reads|b-ent\/radio)(?:[/?]|$)/.test(it.link||""))&&!/groove\s*guide/i.test(it.label)&&!/(?:^|\/)guide(?:[/?#]|$)/i.test(it.link||""));if(!items.length)return "";
+function homeQuick(q){if(!q||q.on===false)return "";const items=(q.items||[]).filter(it=>it&&it.label&&!tuckedCompanyLink(it.link)&&(!window.GrooveFuture?.paused||!/^#(?:music|live|tv|reads|b-ent\/radio)(?:[/?]|$)/.test(it.link||""))&&!/groove\s*guide/i.test(it.label)&&!/(?:^|\/)guide(?:[/?#]|$)/i.test(it.link||"")).map(it=>/^(?:#vine|#brands|#b-scu)$/.test(it.link||"")?{...it,label:"Shadowcrown",link:"#b-scu",slot:"card-scu"}:it);if(!items.length)return "";
   return '<div class="quick" data-edit="home.quick"><div class="qh"><h2>'+esc(q.title||"Quick Access")+'</h2><button class="qnext" data-act="q-next" aria-label="Show more quick links">→</button></div><div class="qrow" id="qrow">'+
     items.map(it=>'<a class="qcard" href="'+esc(it.link||"#home")+'"'+(/^https:/.test(it.link||"")?' target="_blank" rel="noopener"':'')+'><span class="qi">'+quickThumb(it)+'</span><b>'+esc(it.label)+'</b></a>').join("")+'</div></div>';
 }
@@ -2022,7 +2029,7 @@ function eventsEditorial(){
 function viewStory(){
   const hq=brandInfo("hq");
   return '<section class="split cream page" style="padding:0"><div class="tx"><div class="kicker">Our story</div><h1 class="disp secT" style="margin-top:16px">More than<br>business.</h1><p>It\'s culture. People. Places. A creative house with purpose.</p><p>'+esc(hq.about)+'</p>'+
-    '<div style="display:flex;gap:14px;align-items:center;margin-top:30px;flex-wrap:wrap"><a class="arrowbtn" href="#vine" aria-label="Meet the nine companies">→</a><a href="#vine" style="color:inherit;font:600 12px var(--f-body);letter-spacing:.2em;text-transform:uppercase;text-decoration:none">Meet the nine companies</a></div></div><div class="ph">'+imgTag("home-story","",'')+'</div></section>';
+    '<div style="display:flex;gap:14px;align-items:center;margin-top:30px;flex-wrap:wrap"><a class="arrowbtn" href="#b-scu" aria-label="Explore Shadowcrown">→</a><a href="#b-scu" style="color:inherit;font:600 12px var(--f-body);letter-spacing:.2em;text-transform:uppercase;text-decoration:none">Explore Shadowcrown</a></div></div><div class="ph">'+imgTag("home-story","",'')+'</div></section>';
 }
 function portalLink(b,cls,inner){const u=portalUrl(b);return true?'<button type="button" class="'+cls+'" data-act="portal" data-url="'+esc(u)+'">'+inner+'</button>':'<a class="'+cls+'" href="'+esc(u)+'" target="_blank" rel="noopener" data-act="portal-ext">'+inner+'</a>'}
 let guideVisibility={open:false,status:"Ripening"}, guideVisibilityLoaded=false;
@@ -2042,11 +2049,11 @@ function guideProject(){
 }
 function viewBrand(id,sub){
   if(id==="aelio")return viewAelio();
-  const b=brandInfo(id), ev=upcomingPublic(id,6), hero=slotSrc("hero-"+id)?"hero-"+id:slotSrc("card-"+id)?"card-"+id:"";
-  const sib=BRANDS.filter(x=>x.id!==id);
+  const b=brandInfo(id), ev=upcomingPublic(id,6), hero=id==="scu"?"":slotSrc("hero-"+id)?"hero-"+id:slotSrc("card-"+id)?"card-"+id:"";
+  const sib=publicCompanies().filter(x=>x.id!==id);
   const links=[];
   if(b.cta)links.push('<a class="btn" style="background:var(--c);color:var(--bg)" href="'+esc(b.cta.url)+'" target="_blank" rel="noopener">'+esc(b.cta.label)+' ↗</a>');
-  if(b.website)links.push('<a class="btn" style="background:var(--c);color:var(--bg)" href="'+esc(b.website)+'" target="_blank" rel="noopener">Visit '+esc(b.name)+' website ↗</a>');
+  if(b.website&&!tuckedCompanyLink(b.website))links.push('<a class="btn" style="background:var(--c);color:var(--bg)" href="'+esc(b.website)+'" target="_blank" rel="noopener">Visit '+esc(b.name)+' website ↗</a>');
   if(b.social){const ig=/instagram\.com\/([^/?#]+)/i.exec(b.social);links.push('<a class="btn '+(b.website||b.cta?'ghost':'')+'" '+(b.website||b.cta?'':'style="background:var(--c);color:var(--bg)" ')+'href="'+esc(b.social)+'" target="_blank" rel="noopener">'+(ig?'Follow @'+esc(ig[1])+' on Instagram ↗':'Social ↗')+'</a>')}
   if(b.tiktok){const tk=/tiktok\.com\/@?([^/?#]+)/i.exec(b.tiktok);links.push('<a class="btn ghost" href="'+esc(b.tiktok)+'" target="_blank" rel="noopener">'+(tk?'Follow @'+esc(tk[1])+' on TikTok ↗':'TikTok ↗')+'</a>')}
   if(id==="hq")links.push('<a class="btn" style="background:var(--c);color:var(--bg)" href="#home">Visit the Grooveville website →</a>');
@@ -2065,9 +2072,9 @@ function viewBrand(id,sub){
     (id==="vybr8"?guideProject():"")+
     '<div><h3 style="font-size:22px;margin-bottom:12px">'+(id==="hq"?"Everything coming up":"Coming up at "+esc(b.name))+'</h3>'+
     ((id==="hq"?upcomingPublic(null,8):ev).length?'<div class="evlist">'+(id==="hq"?upcomingPublic(null,8):ev).map(e=>evRow(e)).join("")+'</div>':'<div class="empty">Nothing public on the calendar yet.</div>')+'</div></div>'+
-    '<aside class="card" style="align-self:start"><div class="eyebrow">'+(id==="hq"?"Growing on the vine":"Part of the Groove Vine")+'</div><div class="links-list" style="margin-top:12px">'+
+    '<aside class="card" style="align-self:start"><div class="eyebrow">'+(id==="hq"?"Shadow Crown Universe":"Grooveville")+'</div><div class="links-list" style="margin-top:12px">'+
     sib.filter(s=>!s.division).map(s=>'<a href="#b-'+s.id+'" style="text-decoration:none">'+chip(s.id)+'</a>').join("")+(id==="ent"?'':'')+'</div>'+
-    '<p class="muted" style="margin-top:14px;font-size:13.5px">Every company here is run from Grooveville LLC, the DrawUp Headquarters.</p></aside>'+
+    '<p class="muted" style="margin-top:14px;font-size:13.5px">Explore Grooveville Entertainment and Rentals from the main navigation.</p></aside>'+
     '</div></section></div>';
 }
 
@@ -2081,6 +2088,7 @@ function calItems(team,from,to){
   return items;
 }
 function viewCalendar(team){
+  if(!team&&S.cal.brand!=="all"&&!PUBLIC_SERVICE_IDS.includes(S.cal.brand))S.cal.brand="all";
   const [y,m]=S.cal.month.split("-").map(Number);
   const first=new Date(y,m-1,1), days=new Date(y,m,0).getDate(), off=first.getDay();
   const cells=Math.ceil((off+days)/7)*7;
@@ -2096,7 +2104,7 @@ function viewCalendar(team){
       list.slice(0,3).map(i=>'<span class="it'+(i.kind==="reminder"?" rem":"")+(i.vis==="private"?" priv":"")+'" style="'+cvar(i.brand)+'">'+(i.kind==="reminder"?"◆ ":i.kind==="meeting"?"◷ ":i.rep?"↻ ":"")+(i.start?fmtTime(i.start).replace(":00","").replace(" ","").toLowerCase()+" ":"")+esc(i.title)+'</span>').join("")+
       (list.length>3?'<span class="more">+'+(list.length-3)+' more</span>':'')+'</button>';
   }
-  const bt='<div class="brandtabs"><button data-act="cal-brand" data-v="all" class="'+(S.cal.brand==="all"?"on":"")+'">All companies</button>'+BRANDS.map(b=>'<button data-act="cal-brand" data-v="'+b.id+'" style="'+cvar(b.id)+'" class="'+(S.cal.brand===b.id?"on":"")+'">'+esc(brandInfo(b.id).name)+'</button>').join("")+'</div>';
+  const bt='<div class="brandtabs"><button data-act="cal-brand" data-v="all" class="'+(S.cal.brand==="all"?"on":"")+'">All events</button>'+(team?BRANDS:publicServices()).map(b=>'<button data-act="cal-brand" data-v="'+b.id+'" style="'+cvar(b.id)+'" class="'+(S.cal.brand===b.id?"on":"")+'">'+esc(brandInfo(b.id).name)+'</button>').join("")+'</div>';
   const bar='<div class="calbar"><h3>'+MONTHS[m-1]+' '+y+'</h3><button class="btn ghost sm" data-act="cal-prev" aria-label="Previous month">‹ Prev</button><button class="btn ghost sm" data-act="cal-today">Today</button><button class="btn ghost sm" data-act="cal-next" aria-label="Next month">Next ›</button>'+
     (team?'<span style="flex:1"></span><button class="btn ghost sm" data-act="new-rem">+ Reminder</button><button class="btn olive sm" data-act="new-event">+ Event</button>':'')+'</div>';
   const legend=team?'<div class="legend"><span class="pill pub">Public</span><span class="muted" style="font-size:13px">shows on the public calendar after you publish</span><span class="pill priv">Private</span><span class="muted" style="font-size:13px">back office only</span><span class="muted" style="font-size:13px">· ◆ reminder · ◷ meeting from timesheet</span></div>':'';
@@ -2130,12 +2138,12 @@ function letterHTML(o){
 }
 function viewCollab(pre){
   const p=pub();
-  const opts=BRANDS.map(b=>'<option value="'+b.id+'"'+(b.id===(pre||"hq")?" selected":"")+'>'+esc(brandInfo(b.id).name)+'</option>').join("");
+  const opts=publicServices().map(b=>'<option value="'+b.id+'"'+(b.id===(pre||"hq")?" selected":"")+'>'+esc(brandInfo(b.id).name)+'</option>').join("");
   return '<section class="cpage" style="padding:0"><div class="ph">'+imgTag("home-collab","",'')+'<div class="tx"><div class="kicker">Collaborate</div><h1 class="disp secT" style="margin-top:14px">Good ideas<br>grow together.</h1><p style="color:#e4ded5;margin-top:14px;max-width:40ch">Partners, creators, institutions and visionaries: let\'s build what\'s next.</p></div></div><div class="fm">'+collabForm(pre)+'</div></section>';
 }
 function collabForm(pre){
   const p=pub();
-  const opts=BRANDS.map(b=>'<option value="'+b.id+'"'+(b.id===(pre||"hq")?" selected":"")+'>'+esc(brandInfo(b.id).name)+'</option>').join("");
+  const opts=publicServices().map(b=>'<option value="'+b.id+'"'+(b.id===(pre||"hq")?" selected":"")+'>'+esc(brandInfo(b.id).name)+'</option>').join("");
   return '<div class="kicker">Official outreach</div><h2 style="font-size:clamp(24px,2.6vw,32px);margin:8px 0 6px">Send a collaboration request</h2><p class="muted" style="max-width:60ch;font-size:14.5px">We turn it into a formal, reference-numbered request for you to send'+(p.contactEmail?' to <b>'+esc(p.contactEmail)+'</b>':'')+'. Our team replies to set up next steps.</p>'+
   '<form id="collabForm" style="display:flex;flex-direction:column;gap:12px;margin-top:18px;min-width:0">'+
     '<div class="grid2"><label class="f">Organization or business *<input class="i" id="c-org" name="org" required></label><label class="f">Your name *<input class="i" id="c-contact" name="contact" required></label></div>'+
@@ -2325,7 +2333,7 @@ function viewJoin(){
 }
 function joinPicker(){
   const r=S.myReq||{}, asked=r.brands||[];
-  return '<div class="card" style="width:100%;max-width:560px;text-align:left;display:flex;flex-direction:column;gap:12px"><b>Which team do you want to join?</b><div class="brandtabs" style="margin:0">'+BRANDS.map(b=>{const g=grantFor(S.uid,b.id),st=S.myBrands.includes(b.id)?"Joined":g&&g.status==="declined"?"Declined":asked.includes(b.id)?"Waiting":"";
+  return '<div class="card" style="width:100%;max-width:560px;text-align:left;display:flex;flex-direction:column;gap:12px"><b>Which team do you want to join?</b><div class="brandtabs" style="margin:0">'+BRANDS.filter(b=>PUBLIC_SERVICE_IDS.includes(b.id)||S.myBrands.includes(b.id)||asked.includes(b.id)).map(b=>{const g=grantFor(S.uid,b.id),st=S.myBrands.includes(b.id)?"Joined":g&&g.status==="declined"?"Declined":asked.includes(b.id)?"Waiting":"";
     return '<label class="chip" style="'+cvar(b.id)+';cursor:pointer;padding:6px 10px"><input type="checkbox" name="jb" value="'+b.id+'"'+(asked.includes(b.id)||S.myBrands.includes(b.id)?' checked':'')+(S.myBrands.includes(b.id)?' disabled':'')+' style="accent-color:var(--c)"> '+esc(brandInfo(b.id).name)+(st?' · '+st:'')+'</label>'}).join("")+'</div><button class="btn olive" data-act="request-join" style="align-self:flex-start">'+(asked.length?'Update my request':'Ask to join')+'</button></div>';
 }
 function viewSignin(){return viewGroove()}
@@ -2347,9 +2355,9 @@ function authCard(){
   return '<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="eyebrow">Team sign in</div><h3 style="font-size:22px">Sign in with Claude</h3><p class="muted">The team portal uses your Claude account. Open this page signed in to Claude. On the team? Ask the founder to share it with you as a Contributor (“Can use”), then reload.</p></div>';
 }
 function viewGroove(){
-  const cards=BRANDS.slice(1).map(b0=>{const b=brandInfo(b0.id);return '<a class="branch" href="#b-'+b.id+'" style="'+cvar(b.id)+'">'+(b.logo?'<img class="blogo" src="'+esc(b.logo)+'" alt="">':'<div class="mark">'+esc(b.short.slice(0,3))+'</div>')+'<h3>'+esc(b.name)+'</h3>'+(b.developing?'<span class="pill high" style="align-self:flex-start">In development</span>':'')+'<p>'+esc(b.tagline)+'</p><span class="go">Company page →</span></a>'}).join("");
-  return '<section class="teamhead"><div class="wrap"><div class="eyebrow">Grooveville LLC · DrawUp Headquarters</div><h1>Groove Team</h1><p class="muted" style="margin-top:8px;max-width:64ch">The people behind the nine companies on the Groove Vine. Team members sign in here to log time, money spent and money in, and to join a company team.</p></div></section>'+
-    '<section class="tsec"><div class="wrap cols2"><div style="min-width:0"><h2 style="font-size:22px;margin-bottom:12px">Our nine companies</h2><div class="branches" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">'+cards+'</div></div>'+
+  const cards=publicCompanies().map(b0=>{const b=brandInfo(b0.id);return '<a class="branch" href="#b-'+b.id+'" style="'+cvar(b.id)+'">'+(b.logo?'<img class="blogo" src="'+esc(b.logo)+'" alt="">':'<div class="mark">'+esc(b.short.slice(0,3))+'</div>')+'<h3>'+esc(b.name)+'</h3>'+(b.developing?'<span class="pill high" style="align-self:flex-start">In development</span>':'')+'<p>'+esc(b.tagline)+'</p><span class="go">Company page →</span></a>'}).join("");
+  return '<section class="teamhead"><div class="wrap"><div class="eyebrow">Grooveville LLC · DrawUp Headquarters</div><h1>Groove Team</h1><p class="muted" style="margin-top:8px;max-width:64ch">The team behind Grooveville. Sign in to manage your work, records and team access.</p></div></section>'+
+    '<section class="tsec"><div class="wrap cols2"><div style="min-width:0"><h2 style="font-size:22px;margin-bottom:12px">Shadow Crown Universe</h2><div class="branches" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">'+cards+'</div></div>'+
     '<aside style="min-width:0;display:flex;flex-direction:column;gap:14px;align-self:start;position:sticky;top:90px">'+authCard()+'<p class="muted" style="font-size:13px">New to the team? Create an account, then pick the company you work with. The company head or the founder approves you.</p></aside></div></section>';
 }
 function viewPortal(){
@@ -2957,7 +2965,7 @@ S.media={};S.web={sec:"media"};S.sound=false;
 const DEFIMG={"intro-poster":"gv-intro","home-storycard":"gv-story","home-hero":"gv-hero","home-collab":"gv-collab","home-story":"gv-story","hero-ent":"gv-ent","card-aec":"card-aec","card-vybr8":"card-vybr8","card-pathd":"card-pathd","card-aelio":"card-aelio","card-ent":"card-ent","card-scu":"sc-cover","card-hq":"gv-box",
   "aelio-p1":"aelio-p1","aelio-p2":"aelio-p2","aelio-p3":"aelio-p3","aelio-p4":"aelio-p4","aelio-p5":"aelio-p5","aelio-p6":"aelio-p6"};
 const DEF={
-  home:{heroEyebrow:"Grooveville LLC · The Creative House",heroA:"Different worlds.",heroB:"One Groove.",heroP:"Nine companies. Endless possibilities. A home for creators, innovators, and community."},
+  home:{heroEyebrow:"Grooveville LLC · The Creative House",heroA:"Different worlds.",heroB:"One Groove.",heroP:"Entertainment, rentals and the world of Shadow Crown Universe."},
   aelio:{eyebrow:"DREAM BEYOND",headline:"HEY AELIO.",tagline:"One mind. Infinite possibility.",
     desc:"A connected ecosystem of intelligent tools, creative technology, and independent infrastructure designed to empower people and create a brighter tomorrow.",
     ecoEyebrow:"THE ECOSYSTEM",ecoHead:"IDEAS. PEOPLE. POSSIBILITIES.",
@@ -2986,12 +2994,12 @@ function subscribeMedia(){if(mediaSub||!S.db)return;mediaSub=true;S.db.collectio
 
 /* ---------- footer ---------- */
 function fillFooter(){
-  const lg=$("#footlinks");if(lg)lg.innerHTML='<a href="#vine">Companies</a><a href="#b-ent/radio">Radio</a><a href="#story">Our Story</a><a href="https://www.instagram.com/grooveville.ent/" target="_blank" rel="noopener">Instagram ↗</a><a href="#groove">Sign in</a>';
+  const lg=$("#footlinks");if(lg)lg.innerHTML='<a href="#b-scu">Shadowcrown</a><a href="#story">Our Story</a><a href="https://www.instagram.com/grooveville.ent/" target="_blank" rel="noopener">Instagram ↗</a><a href="#groove">Sign in</a>';
   const g=$("#footgrid");if(!g)return;
   g.innerHTML='<div><img src="'+LOGO+'" alt="" width="48" height="48" style="border-radius:50%"><p style="margin-top:14px;max-width:30ch">The Creative House. Different worlds, one Groove, rooted in Charlotte, NC.</p><div style="display:flex;gap:14px;margin-top:12px"><a href="https://www.instagram.com/grooveville.ent/" target="_blank" rel="noopener">Instagram ↗</a></div></div>'+
-    '<div><h4>Companies</h4>'+VENTURES().filter(b=>!brandInfo(b.id).hidden).map(b=>'<a href="#b-'+b.id+'">'+esc(brandInfo(b.id).name)+'</a>').join("")+'</div>'+
-    '<div><h4>Explore</h4><a href="#home">Home</a><a href="#vine">Companies</a><a href="#calendar">Calendar</a><a href="#collab">Collaborate</a><a href="#b-ent/radio">Grooveville Radio</a><a href="#story">Our story</a></div>'+
-    '<div><h4>Groove Team</h4><a href="#groove">Sign in</a><a href="#join">Join a team</a>'+(S.isAdmin?'<a href="#team">Back office</a>':'')+'<a href="mailto:'+esc(pub().contactEmail||"")+'"'+(pub().contactEmail?'':' hidden')+'>Contact</a></div>';
+    '<div><h4>Shadowcrown</h4><a href="#b-scu">Shadow Crown Universe</a></div>'+
+    '<div><h4>Explore</h4><a href="#home">Home</a><a href="#b-scu">Shadowcrown</a><a href="#calendar">Calendar</a><a href="#collab">Collaborate</a><a href="#b-ent/radio">Grooveville Radio</a><a href="#story">Our story</a></div>'+
+    '<div><h4>Groove Team</h4><a href="#groove">Sign in</a><a href="#join">Join a team</a>'+'<a href="mailto:'+esc(pub().contactEmail||"")+'"'+(pub().contactEmail?'':' hidden')+'>Contact</a></div>';
 }
 
 /* ---------- sound ---------- */
@@ -4173,13 +4181,13 @@ const MI={
   sound:'<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'
 };
 const mIco=k=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(MI[k]||"")+'</svg>';
-const MENU_DEST=[["home","#home","home","Home","Start here"],["vine","#vine","vine","Ecosystem","Our companies"],["brands","#brands","brands","Brands","Products & IP"],["rentals","#rentals","home","Rentals","Browse and manage rentals"],["events","#events","cal","Events","Find tickets or host an event"],["music","#music","music","Media Hub","Music & originals"],["live","#live","live","Watch Live","Shows & events"],["tv","#tv","tv","Grooveville TV","Videos & playlists"],["radio","#b-ent/radio","radio","Grooveville Radio","Exclusive sound"],["cal","#calendar","cal","Calendar","Events"],["collab","#collab","collab","Collaborate","Opportunities"],["story","#story","story","Our Story","Who we are"],["aelio","#b-aelio","aelio","AELIO","Our AI"],["crown","#shadowcrown","crown","Shadow Crown","Book · Game"],["team","#groove","team","Groove Team","The people"]];
+const MENU_DEST=[["home","#home","home","Home","Start here"],["vine","#b-scu","crown","Shadowcrown","Books & stories"],["rentals","#rentals","home","Rentals","Browse and manage rentals"],["events","#events","cal","Events","Find tickets or host an event"],["music","#music","music","Media Hub","Music & originals"],["live","#live","live","Watch Live","Shows & events"],["tv","#tv","tv","Grooveville TV","Videos & playlists"],["radio","#b-ent/radio","radio","Grooveville Radio","Exclusive sound"],["cal","#calendar","cal","Calendar","Events"],["collab","#collab","collab","Collaborate","Opportunities"],["story","#story","story","Our Story","Who we are"],["team","#groove","team","Groove Team","The people"]];
 const GLOWS={mixed:["#F4A987","#b7a1e5","#68d4d0","#e8c27a"],warm:["#F4A987","#e8c27a","#e59a72","#f2c48f"],cool:["#b7a1e5","#68d4d0","#8fb3ff","#a28be0"]};
 const TOP_ROUTES=["home","","vine","rentals","events","live","music"];
 function mTabOn(k){
   const r=S.route;
   if(k==="home")return r==="home"||r==="";
-  if(k==="vine")return r==="vine"||r==="brands"||r.startsWith("b-")&&!r.startsWith("b-ent");
+  if(k==="vine")return r==="vine"||r==="brands"||r.startsWith("b-scu");
   if(k==="rentals")return /^rentals(?:[/?]|$)/.test(r);
   if(k==="events")return /^(events|entertainment|e\/|h\/|host)/.test(r);
   if(k==="music")return /^(music|song|artist|album|playlist|tv|charts|songrate)/.test(r)||r.startsWith("b-ent");
@@ -4189,7 +4197,7 @@ function mTiles(){
   const M=stv("menu"),tiles=M.tiles||{};
   const T=MENU_DEST.filter(([k])=>!window.GrooveFuture?.paused||!["music","live","tv","radio"].includes(k)).map(([k,h,ic,l,sub])=>({k,h,ic,l,sub:(tiles[k]&&tiles[k].sub)||sub}));
   if(!S.isAdmin&&SR().checked&&studioAccess())T.push({k:"studio",h:"#studio",ic:"studio",l:"Studio",sub:"Your shows"});
-  if(S.isAdmin)T.push({k:"office",h:"#team",ic:"office",l:"Back Office",sub:"Founder"},{k:"ent-studio",h:"#studio",ic:"studio",l:"Ent. Studio",sub:"Shows & clips"});
+  if(S.isAdmin)T.push({k:"ent-studio",h:"#studio",ic:"studio",l:"Ent. Studio",sub:"Shows & clips"});
   return T;
 }
 function mTile(t,i,glows){const g=glows[i%glows.length],img=media("menu-"+t.k);
@@ -4199,7 +4207,7 @@ function mHeader(){
   if(!$("#mBack")){const b=document.createElement("button");b.id="mBack";b.className="hbtn mback";b.setAttribute("data-act","go-back");b.setAttribute("aria-label","Back");b.innerHTML=mIco("back");w.insertBefore(b,w.firstChild);
     const x=document.createElement("div");x.className="hacts";x.innerHTML='<button class="hbtn" data-act="srch" aria-label="Search Grooveville">'+mIco("search")+'</button><a class="hbtn hav" id="mAv" href="#groove" aria-label="Groove Team sign in">'+mIco("user")+'</a>';w.appendChild(x)}
   document.body.classList.toggle("subpage",!TOP_ROUTES.includes(S.route)&&!S.route.startsWith("team")&&!S.route.startsWith("studio"));
-  const av=$("#mAv");if(av){if(S.signedIn){const L=(S.email||"?").slice(0,1).toUpperCase();av.innerHTML='<b>'+esc(L)+'</b>';av.href=S.isAdmin?"#team":"#portal";av.setAttribute("aria-label",S.isAdmin?"Back office":"Your Groove Team portal")}else{av.innerHTML=mIco("user");av.href="#groove";av.setAttribute("aria-label","Groove Team sign in")}}
+  const av=$("#mAv");if(av){if(S.signedIn){const L=(S.email||"?").slice(0,1).toUpperCase();av.innerHTML='<b>'+esc(L)+'</b>';av.href=S.isAdmin?"#groove":"#portal";av.setAttribute("aria-label","Your Groove Team portal")}else{av.innerHTML=mIco("user");av.href="#groove";av.setAttribute("aria-label","Groove Team sign in")}}
 }
 function mobileNav(){
   let bar=$("#tabbar");
@@ -4209,13 +4217,13 @@ function mobileNav(){
   }
   mHeader();
   const tab=(h,k,l)=>'<a href="'+h+'"'+(mTabOn(k)?' class="on" aria-current="page"':'')+'>'+mIco(k)+'<span>'+l+'</span></a>';
-  bar.innerHTML=tab("#home","home","Home")+tab("#vine","vine","Ecosystem")+tab("#rentals","rentals","Rentals")+tab("#events","events","Events")+
+  bar.innerHTML=tab("#home","home","Home")+tab("#b-scu","vine","Shadowcrown")+tab("#rentals","rentals","Rentals")+tab("#events","events","Events")+
     '<button data-act="m-menu" aria-expanded="'+$("#appmenu").classList.contains("open")+'" aria-controls="appmenu">'+mIco("menu")+'<span>Menu</span></button>';
   if($("#appmenu").classList.contains("open"))mMenuFill();
 }
 function mMenuFill(){
   const M=stv("menu"),gl=GLOWS[M.glow]||GLOWS.mixed;
-  $("#appmenu").innerHTML='<div class="msheet"><div class="mgrab" aria-hidden="true"></div><div class="mhead" data-edit="menu"><div class="mart">'+sculpt(7,"#F4A987","#b7a1e5","#3a2430")+'</div><div><h2>'+esc(M.title)+'</h2><p>'+esc(M.sub)+'</p></div><button class="mx" data-act="m-close" aria-label="Close menu">✕</button></div>'+
+  $("#appmenu").innerHTML='<div class="msheet"><div class="mgrab" aria-hidden="true"></div><div class="mhead" data-edit="menu"><div class="mart">'+sculpt(7,"#F4A987","#b7a1e5","#3a2430")+'</div><div><h2>'+esc(M.title)+'</h2><p>'+esc(/\b(?:nine|9) companies\b/i.test(M.sub||"")?"Entertainment, rentals and stories.":M.sub)+'</p></div><button class="mx" data-act="m-close" aria-label="Close menu">✕</button></div>'+
     '<div class="mgrid">'+mTiles().map((t,i,T)=>t.k==="music"?'<details class="mm-media"><summary>Media</summary><div class="mgrid">'+T.slice(i,i+4).map((item,j)=>mTile(item,i+j,gl)).join("")+'</div></details>':["live","tv","radio"].includes(t.k)?"":mTile(t,i,gl)).join("")+'</div>'+
     '<button class="mtile gtile wide snd" data-act="sound" style="--glow:'+gl[0]+'"><span class="mi">'+mIco("sound")+'</span><span class="ml"><b>'+(S.sound?"Sound on":"Sound off")+'</b><small>'+(S.sound?"Tap to mute Grooveville Radio":"Tap to play Grooveville Radio")+'</small></span></button></div>';
 }
@@ -4228,13 +4236,13 @@ function mMenu(open){
 /* ---------- search ---------- */
 function srchIndex(){
   const out=MENU_DEST.filter(([k])=>!window.GrooveFuture?.paused||!["music","live","tv","radio"].includes(k)).map(([k,h,ic,l,sub])=>({t:l,s:sub,h,k:"Page",ic}));
-  VENTURES().forEach(b0=>{const b=brandInfo(b0.id);if(!b.hidden)out.push({t:b.name,s:b.cat||b.tagline||"",h:"#b-"+b.id,k:"Company",ic:"vine"})});
+  publicCompanies().forEach(b0=>{const b=brandInfo(b0.id);out.push({t:b.name,s:b.cat||b.tagline||"",h:"#b-"+b.id,k:"Company",ic:"vine"})});
   try{pubList(MU().songs).forEach(s=>out.push({t:s.title,s:artistName(s),h:"#song/"+s.id,k:"Song",ic:"music"}));pubList(MU().artists).forEach(a=>out.push({t:a.name,s:"Artist",h:"#artist/"+a.id,k:"Artist",ic:"team"}));pubList(MU().tvVideos).slice(0,60).forEach(v=>out.push({t:v.title,s:"Grooveville TV",h:"#tv",k:"Video",ic:"tv"}))}catch(e){}
   try{upcomingPublic(null,30).forEach(e=>out.push({t:e.title,s:fmtDate(e.date),h:"#calendar",k:"Event",ic:"cal"}))}catch(e){}
   return out;
 }
 function srchOpen(){musicSubscribe();let o=$("#srch");if(!o){o=document.createElement("div");o.id="srch";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label","Search");document.body.appendChild(o)}
-  o.innerHTML='<div class="srbox"><div class="srin">'+mIco("search")+'<input id="srQ" type="search" placeholder="Search pages, companies, music, events" autocomplete="off" aria-label="Search"><button class="mx" data-act="srch-close" aria-label="Close search">✕</button></div><div id="srR" class="srr"></div></div>';
+  o.innerHTML='<div class="srbox"><div class="srin">'+mIco("search")+'<input id="srQ" type="search" placeholder="Search pages, Shadowcrown, events" autocomplete="off" aria-label="Search"><button class="mx" data-act="srch-close" aria-label="Close search">✕</button></div><div id="srR" class="srr"></div></div>';
   o.hidden=false;requestAnimationFrame(()=>o.classList.add("open"));const q=$("#srQ");q.focus();srchRun("");q.addEventListener("input",()=>srchRun(q.value))}
 function srchRun(q){const r=$("#srR");if(!r)return;q=q.trim().toLowerCase();const I=srchIndex();
   const L=q?I.filter(x=>(x.t+" "+x.s+" "+x.k).toLowerCase().includes(q)).slice(0,30):I.filter(x=>x.k==="Page").slice(0,8);
@@ -4276,10 +4284,10 @@ const hhmm=()=>new Date().toLocaleTimeString("en-US",{hour:"numeric",minute:"2-d
 const ACCENTS={peach:"#F4A987",teal:"#68d4d0",lavender:"#b7a1e5",lime:"#c9e27a",gold:"#e8c27a"};
 const ACC_OPTS=[["peach","Peach"],["teal","Teal"],["lavender","Lavender"],["lime","Lime"],["gold","Gold"]];
 const ST_DEF={
-  home:{kicker2:"Nine companies. Endless possibilities.",heroBtn:"Explore the Groove",heroLink:"#vine",align:"left",accent:"peach",order:["quick","story"],
+  home:{kicker2:"Entertainment. Rentals. Stories.",heroBtn:"Explore Shadowcrown",heroLink:"#b-scu",align:"left",accent:"peach",order:["quick","story"],
     story:{on:true,kicker:"Watch the story",title:"",dur:"",video:""},
-    quick:{on:true,title:"Quick Access",items:[{label:"Music",link:"#music",slot:"quick-1"},{label:"Live",link:"#live",slot:"quick-2"},{label:"Companies",link:"#vine",slot:"quick-3"},{label:"TV",link:"#tv",slot:"quick-4"}]}},
-  menu:{title:"Explore the Groove",sub:"Nine companies. One ecosystem.",glow:"mixed",tiles:{}},
+    quick:{on:true,title:"Quick Access",items:[{label:"Music",link:"#music",slot:"quick-1"},{label:"Live",link:"#live",slot:"quick-2"},{label:"Shadowcrown",link:"#b-scu",slot:"card-scu"},{label:"TV",link:"#tv",slot:"quick-4"}]}},
+  menu:{title:"Explore the Groove",sub:"Entertainment, rentals and stories.",glow:"mixed",tiles:{}},
   companies:{kicker:"The Groove Vine",a:"One root.",b:"Nine companies.",p:"Different paths. Same purpose. Explore each branch and see what we're building together.",btn:"Explore Our Companies",view:"gallery",subs:{}},
   music:{kicker:"Grooveville Radio · Sound On",head:"Exclusive Grooveville songs, nonstop.",p:"Turn Sound On and the Grooveville Originals rotation plays as you move around the site.",btn:"Play Now",trendOn:true,trendTitle:"Trending in the Groove",trendIds:[]},
   slots:{}
@@ -8313,7 +8321,7 @@ function render(){
   if(pvh!=null)h=pvh;
   else if(r==="calendar")h=viewPublicCalendar();
   else if(r.startsWith("collab"))h=viewCollab(r.split("-")[1]);
-  else if(r.startsWith("b-")&&BR[r.slice(2).split("/")[0]])h=viewBrand(r.slice(2).split("/")[0],r.slice(2).split("/")[1]||"");
+  else if(r.startsWith("b-")&&BR[r.slice(2).split("/")[0]]){const id=r.slice(2).split("/")[0];h=PUBLIC_SERVICE_IDS.includes(id)?viewBrand(id,r.slice(2).split("/")[1]||""):viewBrand("scu");}
   else if(r==="signin"||r==="groove")h=viewGroove();
   else if(r==="portal")h=S.signedIn&&S.db&&!S.isAdmin?viewPortalHome():viewSignin();
   else if(r==="portal-time")h=viewPortal();
@@ -8343,8 +8351,7 @@ function render(){
   else if(r==="charts"||r.startsWith("charts/"))h=viewCharts(r.split("/")[1]||"");
   else if(r==="songrate")h=viewSongRate();
   else if(r==="ent"||r.startsWith("ent-"))h=viewEnt();
-  else if(r==="vine")h=viewVine();
-  else if(r==="brands")h=viewBrands();
+  else if(r==="vine"||r==="brands")h=viewBrand("scu");
   else if(r==="story")h=viewStory();
   else h=viewHome();
   const kept={};app.querySelectorAll("[data-keep]").forEach(n=>{kept[n.dataset.keep]=n;n.remove()});

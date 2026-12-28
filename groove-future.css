@@ -137,3 +137,41 @@ html[data-gf-paused] :is(.nav-media,.mm-media,.guide-project,a[href="#music"],a[
 .pv-switch-menu button{border-top:1px solid var(--gf-border);border-radius:0;margin-top:3px}
 .pvtop:has(.pv-switch[open]){z-index:20}
 @media(max-width:760px){.pv-switch-label{display:none}.pv-switch summary{gap:3px}}
+
+/* Daydream contrast for remaining legacy public pages and shared graphics.
+   Photo captions keep a deliberate contrast scrim; real flyers and book covers are not recolored. */
+[data-gf-theme=light]{--glass-b:var(--gf-border);--c-scu:#7856b1;--c-vybr8:#007f85;--c-pathd:#496229;--c-w4w:#17675e;--c-aec:#57672d;--c-wit:#805318;--c-music:#526a27}
+[data-gf-theme=light] .nav.scrolled{background:color-mix(in srgb,var(--gf-panel) 95%,transparent);border-color:var(--gf-border)}
+.culture,.co2,.vinesec,.gal,.split:not(.cream){background:var(--gf-surface);color:var(--gf-text)}
+.culture .secT,.cohead h1,.gal h1,.bhero h1,.split .secT{color:var(--gf-text)}
+.culture .kicker,.cohead .kicker,.gal .kicker,.split .kicker{color:var(--gf-accent-deep)}
+.culture .evx,.culture .evx:first-child{border-color:var(--gf-border);color:var(--gf-text)}
+.culture .evx .d{color:var(--gf-accent-deep)}
+.culture .evx .w,.cohead p,.split:not(.cream) .tx p{color:var(--gf-muted)}
+.culture .evx .th{background:var(--gf-panel2)}
+.cohead{background:transparent!important}
+.cohead .coart{opacity:.18;pointer-events:none}
+.bhero,.bhero.hasimg{background:var(--gf-overlay),var(--gf-hero) center/cover;color:var(--gf-text)}
+.bhero .bimg::after{background:var(--gf-overlay),var(--gf-hero-fade)}
+.bhero .tag,.bhero .crumb,.bhero .crumb a{color:var(--gf-text)}
+.bhero .wrap{z-index:1}
+.cpage .ph,.split .ph{background:var(--gf-hero) center/cover}
+.cpage .ph>img,.cpage .ph>picture,.split .ph>img,.split .ph>picture{display:none}
+.cpage .ph::after{background:linear-gradient(0deg,var(--gf-surface),color-mix(in srgb,var(--gf-surface) 75%,transparent) 36%,transparent 83%)}
+.cpage .ph .tx,.cpage .ph .tx h1,.cpage .ph .tx p{color:var(--gf-text)!important;text-shadow:none}
+.cpage .ph .tx .kicker{color:var(--gf-accent-deep)}
+[data-gf-theme=light] .quick .qh h2,[data-gf-theme=light] .qnext{color:var(--gf-text)}
+/* Text directly over an image must stay light on a dark scrim in either theme. */
+:is(.qcard,.cocard,.vcard) :is(b,h3,.tag,.cx,.cx small,.cmore,.vc,.vc small){color:#fff}
+:is(.qcard,.cocard,.vcard)::after{background:linear-gradient(0deg,#08090bef 0%,#08090b90 34%,transparent 80%)}
+.story .sk,.story .st,.story .dur{color:#fff}
+[data-gf-theme=light] .mtile .ml small{color:var(--gf-muted)}
+[data-gf-theme=light] .mtile.hasimg .ml :is(b,small){color:#fff;text-shadow:0 1px 4px #000}
+[data-gf-theme=light] .srbox,[data-gf-theme=light] .vtip,[data-gf-theme=light] .msheet,[data-gf-theme=light] .wsstage,[data-gf-theme=light] .mslot .mth,[data-gf-theme=light] .mlth{background:var(--gf-panel);color:var(--gf-text);border-color:var(--gf-border)}
+[data-gf-theme=light] .portalcard{background:linear-gradient(135deg,#fff,#ede5fa);border-color:#b69adf;color:#35234c;box-shadow:0 14px 32px -20px #7856b1}
+[data-gf-theme=light] .portalcard .pc-text .eyebrow,[data-gf-theme=light] .portalcard .pc-text span:last-child{color:#5a427c!important}
+[data-gf-theme=light] .portalcard .pc-go{color:#fff;background:#6942ab}
+[data-gf-theme=light] .intro .vig{background:radial-gradient(120% 90% at 50% 55%,transparent 45%,#f5f7faaa 100%)}
+[data-gf-theme=light] .intro .ttl b{background:var(--gf-chrome);background-clip:text;-webkit-background-clip:text;-webkit-text-stroke:.5px var(--gf-chrome-edge)}
+[data-gf-theme=light] .cal .day.today .n{background:var(--gf-accent-deep);color:#fff}
+[data-gf-theme=light] .pv-rental .pvhero .pvart{opacity:.15}
