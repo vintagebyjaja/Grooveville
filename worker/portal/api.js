@@ -7,6 +7,7 @@ import { docsApi } from "./docs.js";
 import { entApi, entCron, publicEventMeta } from "./ent.js";
 import { financeApi, stripeEvent, financeCron } from "./finance.js";
 import { adminApi } from "./admin.js";
+import { archiveApi } from "./archive.js";
 
 const MAX_UP = { pub: 12e6, verification: 15e6, doc: 25e6, final: 30e6, license: 15e6 };
 const TYPES = { pub: /^image\/(png|jpeg|webp)$/, verification: /^(image\/(png|jpeg|webp)|application\/pdf)$/, license: /^(image\/(png|jpeg|webp)|application\/pdf)$/, doc: /^application\/pdf$/, final: /^application\/pdf$/ };
@@ -91,6 +92,7 @@ export async function portalApi(req, env, ctx, h) {
       const d = await one(D, "SELECT id, title, completed_at, status FROM documents WHERE final_hash = ?", hsh); if (d) return J({ match: true, kind: "final", title: d.title, completed: d.completed_at, status: d.status, id: d.id });
       const s = await one(D, "SELECT id, title, status FROM documents WHERE source_hash = ?", hsh); if (s) return J({ match: true, kind: "original", title: s.title, status: s.status }); return J({ match: false });
     }
+    if (p === "/api/p/archive" || p === "/api/p/archive/manage") return await archiveApi(C);
     if (p.startsWith("/api/p/rentals")) return await rentalsApi(C);
     if (p.startsWith("/api/p/doc")) return await docsApi(C);
     if (p.startsWith("/api/p/admin")) return await adminApi(C);

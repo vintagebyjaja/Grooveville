@@ -202,3 +202,34 @@ html[data-gf-paused] :is(.nav-media,.mm-media,.guide-project,a[href="#music"],a[
  .pv .pvevent .pvnote{font-size:12px;line-height:1.4}
  .pv .pvevent .pvbtn,.pv .pvevent select{min-height:44px}
 }
+
+/* Groove Archive: readable in both Groove Future worlds. */
+.ga-page,.ga-home{color:var(--gf-text);padding-block:clamp(28px,5vw,64px)}
+.ga-title{max-width:780px;margin-bottom:22px}
+.ga-title h1,.ga-title h2{font-family:var(--f-display);font-weight:700;letter-spacing:.015em;line-height:1.06;margin:0 0 10px;font-size:clamp(28px,4.6vw,58px)}
+.ga-title h2{font-size:clamp(26px,3.3vw,42px)}
+.ga-title h1 span{background:var(--gf-chrome);background-clip:text;-webkit-background-clip:text;color:transparent;-webkit-text-stroke:.25px var(--gf-chrome-edge)}
+.ga-title p,.ga-description{font-size:clamp(15px,1.7vw,18px);line-height:1.6;color:var(--gf-muted);white-space:pre-wrap}
+.ga-description{max-width:75ch;margin-bottom:24px;color:var(--gf-text)}
+.ga-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:16px 0 24px}
+.ga-card{background:var(--gf-glass);border:1px solid var(--gf-border);border-radius:14px;overflow:hidden;text-decoration:none;color:var(--gf-text);box-shadow:var(--gf-shadow);transition:transform .22s,border-color .22s;min-width:0}
+.ga-card:hover{transform:translateY(-3px);border-color:var(--gf-accent-deep)}
+.ga-card>img,.ga-card>.ga-noimage{width:100%;height:clamp(150px,24vw,300px);object-fit:cover;display:block}
+.ga-noimage{display:grid!important;place-items:center;background:var(--gf-panel2);color:var(--gf-muted);min-height:100px;font-size:13px}
+.ga-card-copy{padding:15px}.ga-card-copy h3{margin:6px 0;font-size:18px;line-height:1.25}.ga-card-copy small,.ga-card-copy span{color:var(--gf-muted);font-size:13px}
+.ga-empty{padding:18px;border:1px dashed var(--gf-border);border-radius:12px;background:var(--gf-panel);color:var(--gf-muted);margin:12px 0}
+.ga-filters,.ga-manager-head{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.ga-filters label{flex:1;max-width:260px}
+.ga-page label{display:grid;gap:5px;color:var(--gf-muted);font-size:13px}
+.ga-page input:not([type=checkbox]),.ga-page select,.ga-page textarea{min-width:0;width:100%;min-height:44px;padding:10px;border:1px solid var(--gf-border);border-radius:8px;background:var(--gf-panel);color:var(--gf-text);font:inherit}
+.ga-back{display:inline-block;margin-bottom:18px;color:var(--gf-accent-deep)}
+.ga-flyer{max-width:600px;margin:22px 0}.ga-flyer img{width:100%;object-fit:contain;max-height:700px;border-radius:12px}
+.ga-photos{columns:3;column-gap:14px;margin:14px 0 22px}.ga-photos img{width:100%;break-inside:avoid;margin-bottom:14px;border-radius:10px}
+.ga-editor{display:grid;gap:16px;padding:18px;border:1px solid var(--gf-border);border-radius:12px;background:var(--gf-panel);margin-top:20px}
+.ga-formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ga-editor .ga-check{display:flex;align-items:center;gap:8px}.ga-editor input[type=checkbox]{width:18px;height:18px}
+.ga-admin-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.ga-admin-photos img{width:100%;height:100px;object-fit:cover;border-radius:6px}
+.ga-manage-list>div{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--gf-border);padding:12px 0;flex-wrap:wrap}.ga-manage-list small{color:var(--gf-muted);margin-right:auto}
+.ga-story-link{display:block;text-decoration:none}.ga-story-link .sk{font-weight:700}.ga-story-link .pbtn{display:grid;place-items:center;font-size:25px}
+@media(max-width:620px){.ga-page,.ga-home{padding-block:24px}.ga-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.ga-card>img,.ga-card>.ga-noimage{height:150px}.ga-card-copy{padding:10px}.ga-card-copy h3{font-size:15px}.ga-card-copy small,.ga-card-copy span{font-size:12px}.ga-photos{columns:2;column-gap:9px}.ga-formgrid{grid-template-columns:1fr}.ga-story-link .pbtn{font-size:21px}}
+@media(prefers-reduced-motion:reduce){.ga-card{transition:none}.ga-card:hover{transform:none}}

@@ -61,7 +61,7 @@ PV.portalSwitcher = function (me, cur) {
     if (outerFounder) links.push(["#team", "Founder Back Office", "shield"]);
     links.push(["#team-portals", me.founder || outerFounder ? "Founder portal · Stripe setup" : "Administration · Stripe setup", "gear"],
       ["#team-portals/customers", "Renters & billing", "users"],
-      ["#team-portals/events", "Event management", "cal"]);
+      ["#team-portals/events", "Event management", "cal"],["#team-archive", "Groove Archive", "grid"]);
   }
   if (finance) links.push(["#team-portals/finance", "Payments & finance", "cash"]);
   const link = ([href, label, icon]) => '<a href="' + href + '"' + (cur === href ? ' aria-current="page"' : '') + '>' + PV.ic(icon) + '<span>' + E(label) + '</span></a>';

@@ -1556,7 +1556,7 @@ html.fbopen{overflow:hidden}
 </style>
 
 <link rel="stylesheet" href="/portal/portal.css?v=groove-future-2">
-<link rel="stylesheet" href="/groove-future.css?v=groove-future-5">
+<link rel="stylesheet" href="/groove-future.css?v=groove-future-6">
 </head>
 <body>
 <header class="nav"><div class="wrap">
@@ -1910,7 +1910,8 @@ function navLinks(){
     '<a href="#events"'+(/^(events|entertainment|e\/|h\/|host)/.test(r)?' class="on"':'')+'>Events</a>'+
     (window.GrooveFuture?.paused?"":mediaNav())+
     '<a href="#collab"'+on("collab")+'>Collaborate</a>'+
-    '<a href="#story"'+on("story")+'>Our Story</a>'+
+    '<a href="#archive"'+(r==="archive"||r.startsWith("archive/")?' class="on"':'')+'>The Archive</a>'+
+    '<a href="https://3jfam.shop/collections/get-groovy" target="_blank" rel="noopener noreferrer">Merch ↗</a>'+
     '<a href="#groove"'+(["groove","signin","join"].includes(r)||r.startsWith("portal")||r.startsWith("team")?' class="on"':'')+'>Groove Team</a>'+
     (!S.isAdmin&&SR().checked&&studioAccess()?'<a href="#studio" class="team'+(r.startsWith("studio")?' on':'')+'">Studio</a>':'')+
     (!S.isAdmin&&S.csRole?'<a href="#content" class="team'+(r==="content"?' on':'')+'">Content</a>':'');
@@ -1979,10 +1980,10 @@ function viewHome(){
   return '<section class="hh hh2 al-'+(SH.align==="center"?"center":"left")+'" data-edit="home.hero" style="--acc:'+acc+'"><div class="bgimg" aria-hidden="true"></div><span class="glow g1" aria-hidden="true"></span><span class="glow g2" aria-hidden="true"></span>'+
     '<div class="wrap hhin"><div class="hhtx"><div class="kicker">'+esc(H.heroEyebrow)+'</div><h1 class="disp">'+esc(H.heroA)+' <em>'+esc(H.heroB)+'</em></h1>'+(SH.kicker2?'<div class="caps">'+esc(SH.kicker2)+'</div>':'')+'<p>'+esc(H.heroP)+'</p>'+
     '<div class="ctas"><a class="btn peach arr" href="'+esc(SH.heroLink||"#vine")+'">'+esc(SH.heroBtn||"Explore the Groove")+' <i aria-hidden="true">→</i></a></div></div>'+
-    (bot?'<div class="hhbot n'+order.filter(k=>parts[k]).length+'">'+bot+'</div>':'')+'</div><div class="loc">Charlotte, NC<br><b>People. Ideas. Places.</b></div></section>';
+    (bot?'<div class="hhbot n'+order.filter(k=>parts[k]).length+'">'+bot+'</div>':'')+'</div><div class="loc">Charlotte, NC<br><b>People. Ideas. Places.</b></div></section>'+(window.GrooveArchive?.home()||'');
 }
-function homeStory(st){if(!st||st.on===false)return "";
-  return '<button class="story gtile" data-act="story-play" data-edit="home.story" style="--glow:var(--acc)"><span class="sbg" aria-hidden="true"></span><span class="sk">'+esc(st.kicker||"Watch the story")+'</span>'+(st.title?'<b class="st">'+esc(st.title)+'</b>':'')+'<span class="pbtn" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>'+(st.dur?'<span class="dur">'+esc(st.dur)+'</span>':'')+'<span class="sr">Play the Grooveville story</span></button>';
+function homeStory(st){
+  return '<a class="story gtile ga-story-link" href="#archive" style="--glow:var(--acc)"><span class="sbg" aria-hidden="true"></span><span class="sk">Feel the Experience</span><span class="pbtn" aria-hidden="true">→</span><span class="sr">Explore the Groove Archive</span></a>';
 }
 function quickThumb(it){
   if(media(it.slot))return imgTag(it.slot,"","");
@@ -2164,7 +2165,7 @@ function collabSubmit(form){
 }
 
 /* ---------- team (back office) ---------- */
-const TEAM_TABS=[["team","Dashboard"],["team-time","Timesheet"],["team-cal","Calendar"],["team-rem","Reminders"],["team-out","Collabs"],["team-people","Teams"],["team-docs","Documents"],["team-conv","Converter"],["team-reports","Reports"],["team-vault","Private notes"],["team-web","Website Studio"],["team-media","Media Library"],["team-content","Content Studio"],["team-creative","Creative Studio"],["team-sound","Grooveville Sound Lab"],["team-portals","Rentals & Events"],["ent","Entertainment"],["studio","Ent. Studio"],["team-site","Site settings"]];
+const TEAM_TABS=[["team","Dashboard"],["team-time","Timesheet"],["team-cal","Calendar"],["team-rem","Reminders"],["team-out","Collabs"],["team-people","Teams"],["team-docs","Documents"],["team-conv","Converter"],["team-reports","Reports"],["team-vault","Private notes"],["team-web","Website Studio"],["team-media","Media Library"],["team-content","Content Studio"],["team-creative","Creative Studio"],["team-sound","Grooveville Sound Lab"],["team-portals","Rentals & Events"],["team-archive","Groove Archive"],["ent","Entertainment"],["studio","Ent. Studio"],["team-site","Site settings"]];
 function teamGate(){
   if(!S.authChecked)return '<div class="wrap gate"><h1>Checking access…</h1><p class="muted">One moment while we confirm who is signed in.</p></div>';
   return '<div class="wrap gate"><div class="eyebrow">Grooveville team</div><h1>Back office sign in</h1><p class="muted">The timesheet, private calendar, reminders and collab tracker are only for the Grooveville team. Open this page while signed in to Claude with the account Grooveville invited as an Editor.</p><p class="muted" style="font-size:13.5px">If you just got access, reload this page.</p><a class="btn" href="#home">Back to the public site</a></div>';
@@ -2993,11 +2994,11 @@ function subscribeMedia(){if(mediaSub||!S.db)return;mediaSub=true;S.db.collectio
 
 /* ---------- footer ---------- */
 function fillFooter(){
-  const lg=$("#footlinks");if(lg)lg.innerHTML='<a href="#b-scu">Shadowcrown</a><a href="#story">Our Story</a><a href="https://www.instagram.com/grooveville.ent/" target="_blank" rel="noopener">Instagram ↗</a><a href="#groove">Sign in</a>';
+  const lg=$("#footlinks");if(lg)lg.innerHTML='<a href="#b-scu">Shadowcrown</a><a href="#archive">The Archive</a><a href="#about">About</a><a href="https://3jfam.shop/collections/get-groovy" target="_blank" rel="noopener noreferrer">Merch ↗</a><a href="https://www.instagram.com/grooveville.ent/" target="_blank" rel="noopener">Instagram ↗</a><a href="#groove">Sign in</a>';
   const g=$("#footgrid");if(!g)return;
   g.innerHTML='<div><img src="'+LOGO+'" alt="" width="48" height="48" style="border-radius:50%"><p style="margin-top:14px;max-width:30ch">The Creative House. Different worlds, one Groove, rooted in Charlotte, NC.</p><div style="display:flex;gap:14px;margin-top:12px"><a href="https://www.instagram.com/grooveville.ent/" target="_blank" rel="noopener">Instagram ↗</a></div></div>'+
     '<div><h4>Shadowcrown</h4><a href="#b-scu">Shadow Crown Universe</a></div>'+
-    '<div><h4>Explore</h4><a href="#home">Home</a><a href="#b-scu">Shadowcrown</a><a href="#collab">Collaborate</a><a href="#b-ent/radio">Grooveville Radio</a><a href="#story">Our story</a></div>'+
+    '<div><h4>Explore</h4><a href="#home">Home</a><a href="#b-scu">Shadowcrown</a><a href="#collab">Collaborate</a><a href="#b-ent/radio">Grooveville Radio</a><a href="#archive">The Archive</a><a href="#about">About</a><a href="https://3jfam.shop/collections/get-groovy" target="_blank" rel="noopener noreferrer">Merch ↗</a></div>'+
     '<div><h4>Groove Team</h4><a href="#groove">Sign in</a><a href="#join">Join a team</a>'+'<a href="mailto:'+esc(pub().contactEmail||"")+'"'+(pub().contactEmail?'':' hidden')+'>Contact</a></div>';
 }
 
@@ -4179,8 +4180,8 @@ const MI={
   back:'<path d="M15 5 8 12l7 7"/>',
   sound:'<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'
 };
-const mIco=k=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(MI[k]||"")+'</svg>';
-const MENU_DEST=[["home","#home","home","Home","Start here"],["vine","#b-scu","crown","Shadowcrown","Books & stories"],["rentals","#rentals","home","Rentals","Browse and manage rentals"],["events","#events","cal","Events","Find tickets or host an event"],["music","#music","music","Media Hub","Music & originals"],["live","#live","live","Watch Live","Shows & events"],["tv","#tv","tv","Grooveville TV","Videos & playlists"],["radio","#b-ent/radio","radio","Grooveville Radio","Exclusive sound"],["collab","#collab","collab","Collaborate","Opportunities"],["story","#story","story","Our Story","Who we are"],["team","#groove","team","Groove Team","The people"]];
+const mIco=k=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(MI[k]||MI[k==="rentals"?"home":k==="events"?"cal":k==="merch"?"studio":k]||"")+'</svg>';
+const MENU_DEST=[["home","#home","home","Home","Start here"],["vine","#b-scu","crown","Shadowcrown","Books & stories"],["rentals","#rentals","home","Rentals","Browse and manage rentals"],["events","#events","cal","Events","Find tickets or host an event"],["music","#music","music","Media Hub","Music & originals"],["live","#live","live","Watch Live","Shows & events"],["tv","#tv","tv","Grooveville TV","Videos & playlists"],["radio","#b-ent/radio","radio","Grooveville Radio","Exclusive sound"],["collab","#collab","collab","Collaborate","Opportunities"],["archive","#archive","story","The Archive","Real events and memories"],["merch","https://3jfam.shop/collections/get-groovy","studio","Merch","Get Groovy collection"],["team","#groove","team","Groove Team","The people"]];
 const GLOWS={mixed:["#F4A987","#b7a1e5","#68d4d0","#e8c27a"],warm:["#F4A987","#e8c27a","#e59a72","#f2c48f"],cool:["#b7a1e5","#68d4d0","#8fb3ff","#a28be0"]};
 const TOP_ROUTES=["home","","vine","rentals","events","live","music"];
 function mTabOn(k){
@@ -4200,7 +4201,7 @@ function mTiles(){
   return T;
 }
 function mTile(t,i,glows){const g=glows[i%glows.length],img=media("menu-"+t.k);
-  return '<a class="mtile gtile'+(t.k==="team"?" wide":"")+(img?" hasimg":"")+'" href="'+t.h+'" data-act="m-close" data-edit="menu" style="--glow:'+g+';--lx:'+(i%3===2?"85%":i%3?"50%":"15%")+'">'+(img?'<span class="mbg">'+imgTag("menu-"+t.k,"","")+'</span>':'')+'<span class="mi">'+mIco(t.ic)+'</span><span class="ml"><b>'+esc(t.l)+'</b><small>'+esc(t.sub)+'</small></span></a>'}
+  return '<a class="mtile gtile'+(t.k==="team"?" wide":"")+(img?" hasimg":"")+'" href="'+t.h+'"'+(t.k==="merch"?' target="_blank" rel="noopener noreferrer"':'')+' data-act="m-close" data-edit="menu" style="--glow:'+g+';--lx:'+(i%3===2?"85%":i%3?"50%":"15%")+'">'+(img?'<span class="mbg">'+imgTag("menu-"+t.k,"","")+'</span>':'')+'<span class="mi">'+mIco(t.ic)+'</span><span class="ml"><b>'+esc(t.l)+'</b><small>'+esc(t.sub)+'</small></span></a>'}
 function mHeader(){
   const w=$(".nav .wrap");if(!w)return;
   if(!$("#mBack")){const b=document.createElement("button");b.id="mBack";b.className="hbtn mback";b.setAttribute("data-act","go-back");b.setAttribute("aria-label","Back");b.innerHTML=mIco("back");w.insertBefore(b,w.firstChild);
@@ -4283,7 +4284,7 @@ const ACCENTS={peach:"#F4A987",teal:"#68d4d0",lavender:"#b7a1e5",lime:"#c9e27a",
 const ACC_OPTS=[["peach","Peach"],["teal","Teal"],["lavender","Lavender"],["lime","Lime"],["gold","Gold"]];
 const ST_DEF={
   home:{kicker2:"Entertainment. Rentals. Stories.",heroBtn:"Explore Shadowcrown",heroLink:"#b-scu",align:"left",accent:"peach",order:["quick","story"],
-    story:{on:true,kicker:"Watch the story",title:"",dur:"",video:""},
+    story:{on:true,kicker:"Feel the Experience",title:"",dur:"",video:""},
     quick:{on:true,title:"Quick Access",items:[{label:"Music",link:"#music",slot:"quick-1"},{label:"Live",link:"#live",slot:"quick-2"},{label:"Shadowcrown",link:"#b-scu",slot:"card-scu"},{label:"TV",link:"#tv",slot:"quick-4"}]}},
   menu:{title:"Explore the Groove",sub:"Entertainment, rentals and stories.",glow:"mixed",tiles:{}},
   companies:{kicker:"The Groove Vine",a:"One root.",b:"Nine companies.",p:"Different paths. Same purpose. Explore each branch and see what we're building together.",btn:"Explore Our Companies",view:"gallery",subs:{}},
@@ -8332,6 +8333,7 @@ function render(){
     else{crSub();const role=crRole(),ok=S.isAdmin||(snd?["admin","producer"].includes(role):!!role);
       if(!ok)h=CR.mineLoaded||S.isAdmin?'<div class="wrap gate"><h1>'+(snd?"Grooveville Sound Lab":"Creative Studio")+'</h1><p class="muted">You don\'t have access yet. Ask the founder to give you a role in Creative Studio.</p></div>':'<div class="wrap gate"><p class="muted">Checking access…</p></div>';
       else{const v=snd?viewSound():viewCreative();h=S.isAdmin?teamShell(snd?"team-sound":"team-creative",v):'<section class="teamhead"><div class="wrap"><div class="eyebrow">Grooveville · '+(snd?"Grooveville Sound Lab":"Creative Studio")+'</div></div></section>'+v}}}
+  else if(r==="team-archive")h=window.GrooveArchive?.manage()||'<div class="wrap gate">Loading archive management…</div>';
   else if(r.startsWith("team")){
     if(!S.isAdmin)h=viewSignin();
     else if(!S.db)h='<div class="wrap gate"><h1>Back office unavailable</h1><p class="muted">Saved records can\'t be reached in this view. Open the page from claude.ai while signed in.</p></div>';
@@ -8350,11 +8352,14 @@ function render(){
   else if(r==="songrate")h=viewSongRate();
   else if(r==="ent"||r.startsWith("ent-"))h=viewEnt();
   else if(r==="vine"||r==="brands")h=viewBrand("scu");
-  else if(r==="story")h=viewStory();
+  else if(r==="story"){location.replace("#archive");return}
+  else if(r==="archive"||r.startsWith("archive/"))h=window.GrooveArchive?.view(r)||'<div class="wrap gate">Loading archive…</div>';
+  else if(r==="about"){const hq=brandInfo("hq");h='<section class="wrap ga-page"><h1>About Grooveville LLC</h1><p class="ga-description">'+esc(hq.about)+'</p><a href="#archive" class="btn peach">Explore the Archive →</a></section>';}
   else h=viewHome();
   const kept={};app.querySelectorAll("[data-keep]").forEach(n=>{kept[n.dataset.keep]=n;n.remove()});
   app.innerHTML=h;
   app.querySelectorAll("[data-keep]").forEach(n=>{const o=kept[n.dataset.keep];if(o)n.replaceWith(o)});
+  window.GrooveArchive?.mount();
   if(r==="live")liveMount();else liveUnmount();liveTick();
   if(r.startsWith("studio"))studioMount();
   if(r==="tv"||r.startsWith("tv/"))tvMount();else if(TV.player){try{TV.player.destroy()}catch(e){}TV.player=null}
@@ -8574,11 +8579,12 @@ if(introWanted())showIntro();
 </script>
 
 <script src="/portal/qr.js?v=groove-future-2" defer></script>
-<script src="/portal/pv-core.js?v=groove-future-3" defer></script>
+<script src="/portal/pv-core.js?v=groove-future-4" defer></script>
 <script src="/portal/pv-public.js?v=groove-future-2" defer></script>
 <script src="/portal/pv-rentals.js?v=groove-future-2" defer></script>
 <script src="/portal/pv-esign.js?v=groove-future-2" defer></script>
 <script src="/portal/pv-ent.js?v=groove-future-3" defer></script>
 <script src="/portal/pv-admin.js?v=groove-future-2" defer></script>
+<script src="/groove-archive.js?v=1" defer></script>
 </body>
 </html>
