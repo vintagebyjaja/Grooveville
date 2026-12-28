@@ -8,12 +8,32 @@ export function localNow(tz) { const f = new Intl.DateTimeFormat("en-CA", { time
 const TZ = S => S.tz || "America/New_York";
 const fmtWhen = s => { try { const d = new Date(s.slice(0, 16) + ":00Z"); return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }) + " · " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" }) } catch (e) { return s } };
 const hostCard = h => h && { id: h.id, slug: h.slug, name: h.name, photo: h.photo_key || "", verified: !!h.verified, official: !!h.official, location: h.location };
-export async function publicEventMeta(D, slug) { const e = await one(D, "SELECT e.title, e.start, e.flyer_key, e.venue_name, e.status, e.visibility, l.name AS lname FROM events e LEFT JOIN locations l ON l.id = e.location_id WHERE e.slug = ?", slug); if (!e || !["published", "sales_closed", "completed"].includes(e.status) || e.visibility === "private" || e.visibility === "password") return null; return { title: e.title, when: fmtWhen(e.start), venue: e.lname || e.venue_name, flyer: e.flyer_key } }
+// Public event location must never contain the street or venue name.
+export function publicArea(address) {
+  const s = String(address || "").trim();
+  const m = s.match(/(?:^|,\s*)([A-Za-z][A-Za-z .'\u2019-]{0,59}?),\s*([A-Z]{2})\s*,?\s+(\d{5})(?:-\d{4})?$/i);
+  if (m) return m[1].trim() + ", " + m[2].toUpperCase() + " " + m[3];
+  const z = s.match(/\b(\d{5})(?:-\d{4})?$/);
+  return z ? "ZIP " + z[1] : "Location shared after ticket confirmation";
+}
+const paidTicket = (status, tickets) => ["paid", "partially_refunded"].includes(status) && tickets.some(t => t.status === "valid");
+function redactAddress(text, address) {
+  const a = String(address || "").trim();
+  if (!a) return text;
+  const street = a.split(",")[0].trim();
+  const area = publicArea(a);
+  const esc = s => s.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&");
+  let out = String(text || "").replace(new RegExp(esc(a), "gi"), area);
+  if (street.length >= 6 && /^\d/.test(street)) out = out.replace(new RegExp(esc(street), "gi"), area);
+  return out;
+}
+export async function publicEventMeta(D, slug) { const e = await one(D, "SELECT e.title, e.start, e.flyer_key, e.venue_name, e.venue_address, e.status, e.visibility, l.name AS lname, l.address AS laddr FROM events e LEFT JOIN locations l ON l.id = e.location_id WHERE e.slug = ?", slug); if (!e || !["published", "sales_closed", "completed"].includes(e.status) || e.visibility === "private" || e.visibility === "password") return null; return { title: e.title, when: fmtWhen(e.start), venue: publicArea(e.laddr || e.venue_address), flyer: e.flyer_key } }
 async function pwHash(salt, pw) { return sha256("gvev|" + salt + "|" + pw) }
-function eventPublic(e, h, loc, types, S) {
+function eventPublic(e, h, loc, types, S, reveal = false) {
+  const address = (loc && loc.address) || e.venue_address || "";
   const ln = localNow(TZ(S)), salesOpen = (!e.sales_open || e.sales_open <= ln) && (!e.sales_close || e.sales_close > ln) && e.status === "published";
-  return { id: e.id, slug: e.slug, title: e.title, description: e.description, flyer: e.flyer_key || "", category: e.category, start: e.start, end: e.end, sales_open: e.sales_open, sales_close: e.sales_close, age: e.age, refund_policy: e.refund_policy, contact: e.contact, status: e.status, visibility: e.visibility, capacity: e.capacity, remaining: e.capacity ? Math.max(0, e.capacity - e.reserved) : null, salesOpen, now: ln,
-    venue: loc ? { name: loc.name, address: loc.address, category: loc.category } : { name: e.venue_name, address: e.venue_address, category: "external" }, host: hostCard(h),
+  return { id: e.id, slug: e.slug, title: e.title, description: reveal ? e.description : redactAddress(e.description, address), flyer: e.flyer_key || "", category: e.category, start: e.start, end: e.end, sales_open: e.sales_open, sales_close: e.sales_close, age: e.age, refund_policy: e.refund_policy, contact: e.contact, status: e.status, visibility: e.visibility, capacity: e.capacity, remaining: e.capacity ? Math.max(0, e.capacity - e.reserved) : null, salesOpen, now: ln,
+    venue: reveal ? { name: (loc && loc.name) || e.venue_name, address, category: loc ? loc.category : "external", hidden: false } : { name: publicArea(address), address: "", hidden: true }, host: hostCard(h),
     tickets: (types || []).filter(t => t.status === "active").map(t => ({ id: t.id, name: t.name, price_cents: t.price_cents, remaining: Math.max(0, t.qty - t.sold - t.held), max_per_order: t.max_per_order, sales_start: t.sales_start, sales_end: t.sales_end, onSale: salesOpen && (!t.sales_start || t.sales_start <= ln) && (!t.sales_end || t.sales_end > ln) })) };
 }
 async function canSeeEvent(C, e, k, pw) {
@@ -72,18 +92,19 @@ export async function entApi(C) {
   const pubOpen = S.ent_open || (u && u.tester);
   /* ---------------- public ---------------- */
   if (p === "/api/p/events") { if (!pubOpen) return J({ closed: true, events: [] }); const ln = localNow(TZ(S)); const E = await all(D, "SELECT e.*, l.name AS lname, l.address AS laddr, h.name AS hname, h.slug AS hslug, h.verified AS hver, h.official AS hoff FROM events e LEFT JOIN locations l ON l.id = e.location_id JOIN hosts h ON h.id = e.host_id WHERE e.status IN ('published','sales_closed') AND e.visibility = 'public' AND e.end > ? ORDER BY e.start LIMIT 100", ln);
-    const mins = await all(D, "SELECT event_id, MIN(price_cents) AS m FROM ticket_types WHERE status = 'active' GROUP BY event_id"); return J({ events: E.map(e => ({ slug: e.slug, title: e.title, start: e.start, flyer: e.flyer_key, venue: e.lname || e.venue_name, host: { name: e.hname, slug: e.hslug, verified: !!e.hver, official: !!e.hoff }, from: (mins.find(m => m.event_id === e.id) || {}).m, status: e.status, category: e.category })) }) }
+    const mins = await all(D, "SELECT event_id, MIN(price_cents) AS m FROM ticket_types WHERE status = 'active' GROUP BY event_id"); return J({ events: E.map(e => ({ slug: e.slug, title: e.title, start: e.start, flyer: e.flyer_key, venue: publicArea(e.laddr || e.venue_address), host: { name: e.hname, slug: e.hslug, verified: !!e.hver, official: !!e.hoff }, from: (mins.find(m => m.event_id === e.id) || {}).m, status: e.status, category: e.category })) }) }
   if (p === "/api/p/event") {
     const e = await one(D, "SELECT * FROM events WHERE slug = ?", url.searchParams.get("slug") || ""); if (!e) return J({ error: "Event not found" }, 404);
     const v = await canSeeEvent(C, e, url.searchParams.get("k") || "", url.searchParams.get("pw") || ""); if (!v.ok) return J(v.password ? { locked: "password", title: e.title } : v.private ? { locked: "private" } : { error: v.closed ? "Grooveville Entertainment opens soon." : "Event not found" }, v.password || v.private ? 200 : 404);
     const h = await one(D, "SELECT * FROM hosts WHERE id = ?", e.host_id), loc = e.location_id ? await one(D, "SELECT * FROM locations WHERE id = ?", e.location_id) : null, T = await all(D, "SELECT * FROM ticket_types WHERE event_id = ? ORDER BY ord, price_cents", e.id);
-    return J({ event: eventPublic(e, h, loc, T, S), preview: !!v.owner && e.status !== "published", stripe: C.mode, live: C.mode === "live" && !!S.payments_live });
+    const buyer = u && !v.owner && await one(D, "SELECT 1 AS x FROM orders o JOIN tickets t ON t.order_id = o.id WHERE o.event_id = ? AND o.uid = ? AND o.status IN ('paid','partially_refunded') AND t.status = 'valid' LIMIT 1", e.id, u.uid);
+    return J({ event: eventPublic(e, h, loc, T, S, !!(v.owner || buyer)), preview: !!v.owner && e.status !== "published", stripe: C.mode, live: C.mode === "live" && !!S.payments_live });
   }
   if (p === "/api/p/hostpage") {
     const h = await one(D, "SELECT * FROM hosts WHERE slug = ?", url.searchParams.get("slug") || ""); if (!h || h.status !== "active" || (!pubOpen && !(u && (u.admin || u.uid === h.uid)))) return J({ error: "Host not found" }, 404);
-    const ln = localNow(TZ(S)), E = await all(D, "SELECT e.slug, e.title, e.start, e.end, e.flyer_key, e.status, e.venue_name, l.name AS lname FROM events e LEFT JOIN locations l ON l.id = e.location_id WHERE e.host_id = ? AND e.status IN ('published','sales_closed','completed') AND e.visibility = 'public' ORDER BY e.start DESC LIMIT 60", h.id);
+    const ln = localNow(TZ(S)), E = await all(D, "SELECT e.slug, e.title, e.start, e.end, e.flyer_key, e.status, e.venue_name, e.venue_address, l.name AS lname, l.address AS laddr FROM events e LEFT JOIN locations l ON l.id = e.location_id WHERE e.host_id = ? AND e.status IN ('published','sales_closed','completed') AND e.visibility = 'public' ORDER BY e.start DESC LIMIT 60", h.id);
     const G = await all(D, "SELECT key, caption, event_id FROM host_gallery WHERE host_id = ? ORDER BY created DESC LIMIT 60", h.id);
-    return J({ host: Object.assign(hostCard(h), { bio: h.bio, socials: pj(h.socials, {}) }), upcoming: E.filter(e => e.end > ln).reverse().map(e => ({ slug: e.slug, title: e.title, start: e.start, flyer: e.flyer_key, venue: e.lname || e.venue_name })), past: E.filter(e => e.end <= ln).map(e => ({ slug: e.slug, title: e.title, start: e.start, flyer: e.flyer_key, venue: e.lname || e.venue_name })), gallery: G });
+    return J({ host: Object.assign(hostCard(h), { bio: h.bio, socials: pj(h.socials, {}) }), upcoming: E.filter(e => e.end > ln).reverse().map(e => ({ slug: e.slug, title: e.title, start: e.start, flyer: e.flyer_key, venue: publicArea(e.laddr || e.venue_address) })), past: E.filter(e => e.end <= ln).map(e => ({ slug: e.slug, title: e.title, start: e.start, flyer: e.flyer_key, venue: publicArea(e.laddr || e.venue_address) })), gallery: G });
   }
   if (p === "/api/p/promo/check" && req.method === "POST") { const e = await one(D, "SELECT id FROM events WHERE slug = ?", String(b.slug || "")); if (!e) return J({ valid: false }); const pc = await one(D, "SELECT * FROM promo_codes WHERE event_id = ? AND code = ?", e.id, String(b.code || "").toUpperCase().trim()); if (!pc || (pc.max_uses && pc.used >= pc.max_uses) || (pc.expires && pc.expires < localNow(TZ(S)))) return J({ valid: false }); return J({ valid: true, kind: pc.kind, value: pc.value }) }
   if (p === "/api/p/checkout" && req.method === "POST") {
@@ -121,15 +142,16 @@ export async function entApi(C) {
   if (p === "/api/p/order") {
     const [id, t] = String(url.searchParams.get("o") || "").split("."); const o = await one(D, "SELECT * FROM orders WHERE id = ?", id || ""); if (!o || !t || o.view_token !== t) return J({ error: "Order not found" }, 404);
     const e = await one(D, "SELECT e.*, l.name AS lname, l.address AS laddr FROM events e LEFT JOIN locations l ON l.id = e.location_id WHERE e.id = ?", o.event_id), T = await all(D, "SELECT t.token, t.code, t.attendee, t.status, t.checked_in_at, y.name AS type FROM tickets t LEFT JOIN ticket_types y ON y.id = t.ticket_type_id WHERE t.order_id = ?", o.id);
-    return J({ order: { id: o.id, status: o.status, qty: o.qty, total_cents: o.total_cents, discount_cents: o.discount_cents, refunded_cents: o.refunded_cents, name: o.name, email: o.email, paid_at: o.paid_at, created: o.created }, event: { title: e.title, slug: e.slug, start: e.start, end: e.end, venue: e.lname || e.venue_name, address: e.laddr || e.venue_address, flyer: e.flyer_key, age: e.age }, tickets: T });
+    const reveal = paidTicket(o.status, T);
+    return J({ order: { id: o.id, status: o.status, qty: o.qty, total_cents: o.total_cents, discount_cents: o.discount_cents, refunded_cents: o.refunded_cents, name: o.name, email: o.email, paid_at: o.paid_at, created: o.created }, event: { title: e.title, slug: e.slug, start: e.start, end: e.end, venue: reveal ? e.lname || e.venue_name : publicArea(e.laddr || e.venue_address), address: reveal ? e.laddr || e.venue_address : "", address_hidden: !reveal, flyer: e.flyer_key, age: e.age }, tickets: T });
   }
   if (p === "/api/p/order/cancel" && req.method === "POST") {
     const [id, t] = String(b.o || "").split("."); const o = await one(D, "SELECT * FROM orders WHERE id = ?", id || ""); if (!o || o.view_token !== t) return J({ error: "Not found" }, 404); if (o.status !== "pending") return J({ ok: true, status: o.status });
     if (o.stripe_session) { try { await stripe(env, "POST", "checkout/sessions/" + o.stripe_session + "/expire", {}, { fetcher: C.fetcher }) } catch (er) { const s = await stripe(env, "GET", "checkout/sessions/" + o.stripe_session, {}, { fetcher: C.fetcher }).catch(() => null); if (s && s.payment_status === "paid") return J({ ok: true, status: "paid" }) } }
     await releaseOrder(D, o, "canceled"); return J({ ok: true, status: "canceled" });
   }
-  if (p === "/api/p/ticket") { const t = await one(D, "SELECT t.status, t.code, t.attendee, t.checked_in_at, e.title, e.start, e.id AS event_id FROM tickets t JOIN events e ON e.id = t.event_id WHERE t.token = ?", url.searchParams.get("token") || ""); if (!t) return J({ error: "Ticket not found" }, 404); const staff = u ? await canStaff(C, t.event_id) : false; return J({ ticket: t, staff }) }
-  if (p === "/api/p/locations") { const L = await all(D, "SELECT * FROM locations WHERE status = 'active' ORDER BY category, name"); return J({ locations: L.map(l => ({ id: l.id, name: l.name, category: l.category, address: l.address, type: l.type, description: l.description, photos: pj(l.photos, []), amenities: pj(l.amenities, []), capacity: l.capacity, hours: pj(l.hours, {}), restrictions: l.restrictions, equipment: l.equipment, authorized: l.category === "external" || l.authorization === "authorized", services: normPricing(pj(l.pricing, {})).services.map(s => ({ id: s.id, name: s.name, required: s.required, requiredOverGuests: s.requiredOverGuests })) })) }) }
+  if (p === "/api/p/ticket") { const t = await one(D, "SELECT t.status, t.code, t.attendee, t.checked_in_at, e.title, e.start, e.id AS event_id, o.status AS order_status, e.venue_name, e.venue_address, l.name AS lname, l.address AS laddr FROM tickets t JOIN events e ON e.id = t.event_id JOIN orders o ON o.id = t.order_id LEFT JOIN locations l ON l.id = e.location_id WHERE t.token = ?", url.searchParams.get("token") || ""); if (!t) return J({ error: "Ticket not found" }, 404); const staff = u ? await canStaff(C, t.event_id) : false; const reveal = paidTicket(t.order_status, [t]); const { order_status, venue_name, venue_address, lname, laddr, ...ticket } = t; return J({ ticket: { ...ticket, venue: reveal ? lname || venue_name : publicArea(laddr || venue_address), address: reveal ? laddr || venue_address : "" }, staff }) }
+  if (p === "/api/p/locations") { const canSeeLocation = u && (u.admin || await one(D, "SELECT 1 AS x FROM hosts WHERE uid = ? AND status = 'active' AND verified = 1 LIMIT 1", u.uid)); const L = await all(D, "SELECT * FROM locations WHERE status = 'active' ORDER BY category, name"); return J({ locations: L.map(l => ({ id: l.id, name: l.name, category: l.category, address: canSeeLocation ? l.address : publicArea(l.address), type: l.type, description: canSeeLocation ? l.description : redactAddress(l.description, l.address), photos: pj(l.photos, []), amenities: pj(l.amenities, []), capacity: l.capacity, hours: pj(l.hours, {}), restrictions: l.restrictions, equipment: l.equipment, authorized: l.category === "external" || l.authorization === "authorized", services: normPricing(pj(l.pricing, {})).services.map(s => ({ id: s.id, name: s.name, required: s.required, requiredOverGuests: s.requiredOverGuests })) })) }) }
   /* ---------------- signed in ---------------- */
   if (!u) return J({ error: "Sign in to continue" }, 401);
   if (p === "/api/p/checkin" && req.method === "POST") {

@@ -175,3 +175,30 @@ html[data-gf-paused] :is(.nav-media,.mm-media,.guide-project,a[href="#music"],a[
 [data-gf-theme=light] .intro .ttl b{background:var(--gf-chrome);background-clip:text;-webkit-background-clip:text;-webkit-text-stroke:.5px var(--gf-chrome-edge)}
 [data-gf-theme=light] .cal .day.today .n{background:var(--gf-accent-deep);color:#fff}
 [data-gf-theme=light] .pv-rental .pvhero .pvart{opacity:.15}
+
+/* Event detail: constrain outline icons and eliminate full-screen fact rows. */
+.pv .pvli > svg {display:block;width:22px;height:22px;min-width:22px;max-width:22px;flex:none;fill:none;stroke:var(--gf-accent-deep,var(--pv-peach));stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.pv .pv-event-about{margin-top:14px}
+.pv .pv-event-facts{margin-top:12px;gap:0 16px}
+.pv .pv-event-facts .pvli{grid-template-columns:22px minmax(0,1fr);align-items:start;gap:10px;padding:12px 0;min-height:0;overflow-wrap:anywhere}
+.pv .pv-event-facts .pvli > div{grid-column:2;min-width:0}
+.pv .pv-event-facts .pvli small{font-size:14px;line-height:1.45;margin-top:3px}
+@media(max-width:620px){
+ .pv .pvevent{gap:12px}
+ .pv .pvevent .pvpanel{padding:14px;border-radius:12px}
+ .pv .pvevent .pv-event-about{margin-top:12px}
+ .pv .pvevent .pv-event-about h3{margin-bottom:6px;font-size:18px}
+ .pv .pvevent .pv-event-about p{font-size:14px;line-height:1.5}
+ .pv .pv-event-facts{grid-template-columns:minmax(0,1fr);gap:0;margin-top:10px}
+ .pv .pv-event-facts .pvli{padding:9px 0;gap:9px}
+ .pv .pv-event-facts .pvli b{font-size:14px}
+ .pv .pv-event-facts .pvli small{font-size:13px;line-height:1.35}
+ .pv .pvflyer img{max-height:48vh;object-fit:contain;background:var(--gf-panel)}
+ .pv .pvflyer .pvph0{min-height:100px;aspect-ratio:16/9;max-height:160px}
+ .pv .pvevent .pvhostc{margin-top:12px!important}
+ .pv .pvevent .pvhostc .pvav.lg{width:48px;height:48px;flex:none}
+ .pv .pvevent .pvtix h1{font-size:24px!important}
+ .pv .pvevent .pvtt{padding:10px 0}
+ .pv .pvevent .pvnote{font-size:12px;line-height:1.4}
+ .pv .pvevent .pvbtn,.pv .pvevent select{min-height:44px}
+}
