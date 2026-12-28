@@ -13,10 +13,9 @@
   // Account migration: R2 is optional until the new account has a bucket.
   // Restore by creating a private R2 bucket, then uncommenting:
   // "r2_buckets": [{ "binding": "STUDIO_BUCKET", "bucket_name": "grooveville-studio" }],
-  // Grooveville Rentals + Entertainment database (Cloudflare D1). Wrangler 4.45+ creates it automatically on
-  // the first deploy when no database_id is given. If your deploy log says otherwise, create a D1 database named
-  // grooveville-portal (Storage & Databases › D1) and paste its ID here as "database_id". Tables are created by the Worker.
-  "d1_databases": [{ "binding": "PORTAL_DB", "database_name": "grooveville-portal" }],
+  // Restored November Grooveville Rentals + Entertainment data, imported into the new account.
+  // Keep this explicit database ID to avoid creating or rebinding an empty database on deployment.
+  "d1_databases": [{ "binding": "PORTAL_DB", "database_name": "grooveville-portal-recovered", "database_id": "d8eb8ae3-115d-4ce1-aa78-6be9ea49dc87" }],
   // Content Autopilot background jobs. Create this queue once before deploying:
   // Cloudflare dashboard › Storage & Databases › Queues › Create queue › name: grooveville-autopilot
   "queues": {
