@@ -9,7 +9,7 @@ const VIS = { public: "Public", unlisted: "Unlisted (link only)", private: "Priv
 const ARR = { flat: "Option A · Flat rental", share: "Option B · Revenue share", ticketing: "Ticketing only", owned: "Grooveville event" };
 const SET = { sales_active: ["Sales active", ""], disputed: ["Under review", "bad"], pending_reconciliation: ["Reconciling payments", "warn"], awaiting_approval: ["Awaiting Grooveville approval", "warn"], approved: ["Approved", "tl"], partially_paid: ["Partially paid", "tl"], paid: ["Paid", "ok"], adjusted: ["Adjusted", "tl"] };
 PV.ent = { ESTAT, SET, ARR, VIS };
-const entHero = (title, sub) => ({ kick: "Grooveville Entertainment", title, sub, art: '<img src="/media/gv-ent.webp" alt="">' });
+const entHero = (title, sub) => ({ kick: "Grooveville Entertainment", title, sub });
 const pubShell = (hero, body) => PV.shell({ sec: "ENTERTAINMENT", hero }, body);
 const when = s => PV.dt(s);
 /* ---------- public listing ---------- */
@@ -26,16 +26,17 @@ PV.views.events = async () => {
     '<a class="pvcardx" href="#h/' + E(h.slug) + '"><div class="pvcb"><b>' + E(h.name) + ' ' + PV.badge(h) + '</b></div></a>'
   ).join("") + '</div>' : '<p class="pvempty">No verified hosts with upcoming public events are currently featured.</p>';
   const hosting = '<a class="pvbtn lg" href="#host">' + (PV.me.signedIn ? "Host dashboard" : "Host an event") + '</a>' +
-    (PV.me.signedIn ? "" : '<button class="pvbtn lg" data-act="pv-host-signin">Host sign in</button>');
+    (PV.me.signedIn ? "" : '<button class="pv-host-link" data-act="pv-host-signin">Host sign in</button>');
   return PV.publicLanding({
     kind: "events",
-    section: "Grooveville Events",
-    title: "The experience starts here.",
-    intro: "Discover events, find verified hosts, and get tickets. Bring your own event to life with Grooveville Entertainment.",
-    browse: "Explore events",
+    section: "Experiences / Events / Culture",
+    title: "The Groove Experience",
+    intro: "Discover events, connect with verified hosts, and create unforgettable experiences.",
+    browse: "Explore Events",
     actions: hosting,
+    cards: [["cal","Upcoming Events","See what’s next","pv-public-browse"],["users","Our Hosts","Meet verified event creators","gf-hosts"],["home","Rentals","Spaces, equipment & more","#rentals"],...(!window.GrooveFuture?.paused?[["eye","Media","Watch live & more","#live"]]:[])],
     content: PV.publicSection("Upcoming events", eventsBody, true) +
-      PV.publicSection("Featured hosts", hostBody) +
+      PV.publicSection("Our hosts", hostBody, false, "gf-hosts") +
       PV.publicInfo([
         ["ticket", "Secure ticketing", "Buy tickets as a guest. Keep your digital ticket and show its QR code at the door."],
         ["users", "Create your event", "Set up a host profile, submit events for review, and manage ticket sales and check-in from the host dashboard."],

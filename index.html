@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Grooveville LLC, The Creative House: nine companies, one Groove, rooted in Charlotte, NC.">
-<meta name="theme-color" content="#101112">
+<meta name="theme-color" content="#0C0C0E">
+<script src="/groove-future.js"></script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Grooveville LLC">
 <meta property="og:title" content="Grooveville | The Creative House">
@@ -35,7 +36,7 @@
 <title>Grooveville LLC</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap">
 <style>
 :root{
   /* Creative House palette: charcoal, peach, cream, white. Cyan, lavender and lime only as glows and accents. */
@@ -1554,6 +1555,8 @@ html.fbopen{overflow:hidden}
 .grfbwrap{min-height:70vh}
 </style>
 
+<link rel="stylesheet" href="/portal/portal.css">
+<link rel="stylesheet" href="/groove-future.css">
 </head>
 <body>
 <header class="nav"><div class="wrap">
@@ -1900,7 +1903,7 @@ function navLinks(){
     '<a href="#vine"'+(r==="vine"||r==="brands"||r.startsWith("b-")?' class="on"':'')+'>Ecosystem</a>'+
     '<a href="#rentals"'+(/^rentals(?:[/?]|$)/.test(r)?' class="on"':'')+'>Rentals</a>'+
     '<a href="#events"'+(/^(events|entertainment|e\/|h\/|host)/.test(r)?' class="on"':'')+'>Events</a>'+
-    mediaNav()+
+    (window.GrooveFuture?.paused?"":mediaNav())+
     '<a href="#calendar"'+on("calendar")+'>Calendar</a>'+
     '<a href="#collab"'+on("collab")+'>Collaborate</a>'+
     '<a href="#story"'+on("story")+'>Our Story</a>'+
@@ -1967,13 +1970,13 @@ function viewHome(){
   const parts={quick:homeQuick(SH.quick),story:homeStory(SH.story)},order=(Array.isArray(SH.order)?SH.order:["quick","story"]).filter(k=>parts[k]!==undefined);
   Object.keys(parts).forEach(k=>{if(!order.includes(k))order.push(k)});
   const bot=order.map(k=>parts[k]).filter(Boolean).join("");
-  return '<section class="hh hh2 al-'+(SH.align==="center"?"center":"left")+'" data-edit="home.hero" style="--acc:'+acc+'"><div class="bgimg" data-par="1">'+imgTag("home-hero","",'')+'</div><span class="glow g1" aria-hidden="true"></span><span class="glow g2" aria-hidden="true"></span>'+
+  return '<section class="hh hh2 al-'+(SH.align==="center"?"center":"left")+'" data-edit="home.hero" style="--acc:'+acc+'"><div class="bgimg" aria-hidden="true"></div><span class="glow g1" aria-hidden="true"></span><span class="glow g2" aria-hidden="true"></span>'+
     '<div class="wrap hhin"><div class="hhtx"><div class="kicker">'+esc(H.heroEyebrow)+'</div><h1 class="disp">'+esc(H.heroA)+' <em>'+esc(H.heroB)+'</em></h1>'+(SH.kicker2?'<div class="caps">'+esc(SH.kicker2)+'</div>':'')+'<p>'+esc(H.heroP)+'</p>'+
     '<div class="ctas"><a class="btn peach arr" href="'+esc(SH.heroLink||"#vine")+'">'+esc(SH.heroBtn||"Explore the Groove")+' <i aria-hidden="true">→</i></a></div></div>'+
     (bot?'<div class="hhbot n'+order.filter(k=>parts[k]).length+'">'+bot+'</div>':'')+'</div><div class="loc">Charlotte, NC<br><b>People. Ideas. Places.</b></div></section>';
 }
 function homeStory(st){if(!st||st.on===false)return "";
-  return '<button class="story gtile" data-act="story-play" data-edit="home.story" style="--glow:var(--acc)"><span class="sbg">'+imgTag("home-storycard","",'')+'</span><span class="sk">'+esc(st.kicker||"Watch the story")+'</span>'+(st.title?'<b class="st">'+esc(st.title)+'</b>':'')+'<span class="pbtn" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>'+(st.dur?'<span class="dur">'+esc(st.dur)+'</span>':'')+'<span class="sr">Play the Grooveville story</span></button>';
+  return '<button class="story gtile" data-act="story-play" data-edit="home.story" style="--glow:var(--acc)"><span class="sbg" aria-hidden="true"></span><span class="sk">'+esc(st.kicker||"Watch the story")+'</span>'+(st.title?'<b class="st">'+esc(st.title)+'</b>':'')+'<span class="pbtn" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>'+(st.dur?'<span class="dur">'+esc(st.dur)+'</span>':'')+'<span class="sr">Play the Grooveville story</span></button>';
 }
 function quickThumb(it){
   if(media(it.slot))return imgTag(it.slot,"","");
@@ -1985,7 +1988,7 @@ function quickThumb(it){
   if(dflt&&ASSETS[dflt])return '<img src="'+esc(ASSETS[dflt])+'" alt="" loading="lazy">';
   const c=["#F4A987","#b7a1e5","#68d4d0","#e8c27a"];const n=String(it.label||"x").length;return sculpt(n+3,c[n%4],c[(n+1)%4],"#2a1d26");
 }
-function homeQuick(q){if(!q||q.on===false)return "";const items=(q.items||[]).filter(it=>it&&it.label&&!/groove\s*guide/i.test(it.label)&&!/(?:^|\/)guide(?:[/?#]|$)/i.test(it.link||""));if(!items.length)return "";
+function homeQuick(q){if(!q||q.on===false)return "";const items=(q.items||[]).filter(it=>it&&it.label&&(!window.GrooveFuture?.paused||!/^#(?:music|live|tv|reads|b-ent\/radio)(?:[/?]|$)/.test(it.link||""))&&!/groove\s*guide/i.test(it.label)&&!/(?:^|\/)guide(?:[/?#]|$)/i.test(it.link||""));if(!items.length)return "";
   return '<div class="quick" data-edit="home.quick"><div class="qh"><h2>'+esc(q.title||"Quick Access")+'</h2><button class="qnext" data-act="q-next" aria-label="Show more quick links">→</button></div><div class="qrow" id="qrow">'+
     items.map(it=>'<a class="qcard" href="'+esc(it.link||"#home")+'"'+(/^https:/.test(it.link||"")?' target="_blank" rel="noopener"':'')+'><span class="qi">'+quickThumb(it)+'</span><b>'+esc(it.label)+'</b></a>').join("")+'</div></div>';
 }
@@ -3024,7 +3027,7 @@ function showIntro(){
   const slow=navigator.connection&&(navigator.connection.saveData||/2g/.test(navigator.connection.effectiveType||""));
   const v=media("intro-video"),p=media("intro-poster");
   const useVid=v&&v.url&&!slow&&!reduce;
-  const still=(p&&p.data)||ASSETS["gv-intro"]||"";
+  const still=window.GrooveFuture?.getTheme()==="light"?"/media/groove-future-light.webp":"/media/groove-future-dark.webp";
   const el=document.createElement("div");el.className="intro closed"+(reduce?" done":"");el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label","Welcome to Grooveville");
   el.innerHTML='<div class="cine"><div class="rumble"><div class="shot">'+(useVid?'<video muted playsinline autoplay loop preload="metadata" poster="'+esc(still)+'" src="'+esc(v.url)+'" data-has-audio="'+(v.audio?"1":"0")+'"></video>':'<img src="'+esc(still)+'" alt="'+esc((p&&p.alt)||"A dark car drives toward the Charlotte skyline at sunset")+'">'+(reduce?'':'<canvas aria-hidden="true"></canvas>'))+'</div></div>'+
     '<div class="grade"></div><div class="grain" style="background-image:url('+grainURL()+')"></div><div class="vig"></div><div class="sweep"></div></div>'+
@@ -4184,7 +4187,7 @@ function mTabOn(k){
 }
 function mTiles(){
   const M=stv("menu"),tiles=M.tiles||{};
-  const T=MENU_DEST.map(([k,h,ic,l,sub])=>({k,h,ic,l,sub:(tiles[k]&&tiles[k].sub)||sub}));
+  const T=MENU_DEST.filter(([k])=>!window.GrooveFuture?.paused||!["music","live","tv","radio"].includes(k)).map(([k,h,ic,l,sub])=>({k,h,ic,l,sub:(tiles[k]&&tiles[k].sub)||sub}));
   if(!S.isAdmin&&SR().checked&&studioAccess())T.push({k:"studio",h:"#studio",ic:"studio",l:"Studio",sub:"Your shows"});
   if(S.isAdmin)T.push({k:"office",h:"#team",ic:"office",l:"Back Office",sub:"Founder"},{k:"ent-studio",h:"#studio",ic:"studio",l:"Ent. Studio",sub:"Shows & clips"});
   return T;
@@ -4224,7 +4227,7 @@ function mMenu(open){
 }
 /* ---------- search ---------- */
 function srchIndex(){
-  const out=MENU_DEST.map(([k,h,ic,l,sub])=>({t:l,s:sub,h,k:"Page",ic}));
+  const out=MENU_DEST.filter(([k])=>!window.GrooveFuture?.paused||!["music","live","tv","radio"].includes(k)).map(([k,h,ic,l,sub])=>({t:l,s:sub,h,k:"Page",ic}));
   VENTURES().forEach(b0=>{const b=brandInfo(b0.id);if(!b.hidden)out.push({t:b.name,s:b.cat||b.tagline||"",h:"#b-"+b.id,k:"Company",ic:"vine"})});
   try{pubList(MU().songs).forEach(s=>out.push({t:s.title,s:artistName(s),h:"#song/"+s.id,k:"Song",ic:"music"}));pubList(MU().artists).forEach(a=>out.push({t:a.name,s:"Artist",h:"#artist/"+a.id,k:"Artist",ic:"team"}));pubList(MU().tvVideos).slice(0,60).forEach(v=>out.push({t:v.title,s:"Grooveville TV",h:"#tv",k:"Video",ic:"tv"}))}catch(e){}
   try{upcomingPublic(null,30).forEach(e=>out.push({t:e.title,s:fmtDate(e.date),h:"#calendar",k:"Event",ic:"cal"}))}catch(e){}
@@ -8565,7 +8568,6 @@ if(introWanted())showIntro();
 })();
 </script>
 
-<link rel="stylesheet" href="/portal/portal.css">
 <script src="/portal/qr.js" defer></script>
 <script src="/portal/pv-core.js" defer></script>
 <script src="/portal/pv-public.js" defer></script>

@@ -45,10 +45,10 @@ PV.cityArt = () => '<svg viewBox="0 0 240 120"><defs><linearGradient id="pvcg" x
 /* the approved logo published on the website (Website Studio › brand), else the Grooveville LLC logo */
 PV.logo = sec => { const g = window.GV && GV.brandLogo, id = sec === "RENTALS" ? "rentals" : sec === "ENTERTAINMENT" ? "ent" : "hq"; const src = (g && (g(id) || g("hq"))) || "/logo.webp"; return '<img class="pvlogo" src="' + E(src) + '" alt="" width="34" height="34">' };
 const LIGHT = ['ACCOUNT', 'AGREEMENTS', 'VERIFY'];
-PV.isLight = r => /^(account|sign\/|verify)/.test(String(r || ''));
+PV.isLight = () => false; // Groove Future uses global CSS tokens rather than route-specific palettes.
 PV.shell = function (o, body) {
   PV.rentalRecords = o.records || [];
-  const light = o.light != null ? o.light : LIGHT.includes(o.sec);
+  const light = false; // No forced theme on account, signing or rental pages.
   const me = PV.me || {}, cur = "#" + GV.S.route.split("?")[0], unread = (me.notifications || []).filter(n => !n.seen).length;
   const nav = (o.nav || []).map(([href, label, ic, n]) => '<a class="pvnav' + (cur === href || (href !== o.nav[0][0] && cur.startsWith(href + "/")) ? " on" : "") + '" href="' + href + '">' + PV.ic(ic) + '<span>' + E(label) + '</span>' + (n ? '<span class="pvn">' + n + '</span>' : '') + '</a>').join("");
   const mnav = (o.nav || []).map(([href, label, ic, n]) => '<a class="' + (cur === href || (href !== o.nav[0][0] && cur.startsWith(href + "/")) ? "on" : "") + '" href="' + href + '">' + E(label) + (n ? ' (' + n + ')' : '') + '</a>').join("");

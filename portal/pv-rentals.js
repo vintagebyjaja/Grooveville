@@ -9,7 +9,7 @@ const img = (k, fb) => k ? '<img src="/api/p/img/' + E(k) + '" alt="" loading="l
 function nav(d) { const pend = d ? d.docs.filter(x => x.my_status === "pending" && ["sent", "partially_signed"].includes(x.status)).length : 0, due = d ? d.charges.filter(c => ["open", "failed"].includes(c.status)).length : 0;
   return [["#rentals", "Dashboard", "grid"], ["#rentals/pay", "Make a Payment", "card", due], ["#rentals/agreements", "My Agreement", "sign", pend], ["#rentals/documents", "Documents", "folder"], ["#rentals/history", "Payment History", "chart"], ["#rentals/browse", "Browse Rentals", "speaker"], ["#rentals/requests", "My Requests", "cal"], ["#rentals/support", "Messages", "chat"], ["#account", "Profile & Settings", "user"]] }
 const shell = (d, hero, body, records) => PV.shell({ sec: "RENTALS", light: false, theme: "pv-rental", art: false, records, nav: nav(d), card: ["Tenant Portal", PV.me.profile && PV.me.profile.first ? "Welcome, " + PV.me.profile.first : "Welcome", "home"], hero }, body);
-const hero = (title, sub) => ({ kick: "Grooveville Rentals", title, sub, art: '<img src="/media/rentals-architecture.webp" alt="">'  });
+const hero = (title, sub) => ({ kick: "Grooveville Rentals", title, sub });
 PV.views.rentals = async ({ parts, qs }) => {
   const me = PV.me, st = PV.status || {}; const sub = parts[1] || "";
   if (sub === "item") return item(parts[2]);
@@ -37,20 +37,26 @@ PV.views.rentals = async ({ parts, qs }) => {
   return shell(d, welcome, banner + dash(d), records);
 };
 async function landing() {
-  const listings = await PV.api("rentals/listings").then(
-    j => listingGrid(j, true),
-    () => '<p class="pvempty">Rental availability is temporarily unavailable.</p>'
-  );
+  const catalog = await PV.api("rentals/listings").catch(() => null);
+  const listings = catalog ? listingGrid(catalog, true) : '<p class="pvempty">Rental availability is temporarily unavailable.</p>';
+  const active = (catalog?.listings || []).filter(l => l.available);
+  const categories = [
+    ["home","Spaces","Rooms & housing",["room","housing"]],
+    ["speaker","Equipment","Speakers & sound",["speakers","sound","event_equipment"]],
+    ["car","Vehicles","Available vehicles",["vehicle"]],
+    ["layers","Essentials","Furniture & other",["furniture","other"]]
+  ].filter(([, , , keys]) => keys.some(k => active.some(l => l.category === k))).map(([ic,label,desc,keys]) => [ic,label,desc,"gf-rental-"+keys.find(k => active.some(l => l.category === k))]);
   const access = '<button class="pvbtn lg" data-act="pv-signup">Create account</button><button class="pvbtn lg" data-act="pv-signin">Sign in</button>';
   const steps = '<ol class="pv-public-steps"><li>Request</li><li>Review &amp; sign</li><li>Pay</li><li>Manage</li></ol>';
   return PV.publicLanding({
     kind: "rentals",
     section: "Grooveville Rentals",
-    title: "Rent what you need. Manage it in one place.",
-    intro: "Find housing and equipment, request your dates, sign agreements online, and keep your payments and records together.",
-    browse: "Explore rentals",
-    actions: access,
-    content: PV.publicSection("Explore rentals", '<p>Browse available rooms, housing, vehicles, speakers, furniture, and equipment.</p>' + listings, true) +
+    title: "Rentals",
+    intro: "Book what you need. Find available spaces, equipment and more, then manage agreements and payments in one place.",
+    browse: "Book a Rental",
+    actions: '<button class="pvbtn lg" data-act="pv-signin">My Rentals</button>',
+    cards: categories,
+    content: PV.publicSection("Featured rentals", '<p>Browse available rooms, housing, vehicles, speakers, furniture, and equipment.</p>' + listings, true) +
       PV.publicSection("How it works", steps) +
       PV.publicInfo([
         ["sign", "Digital agreements", "Review PDFs sent to you, sign with your typed legal name, and download completed agreements."],
@@ -87,7 +93,7 @@ function requests(d) { return '<div class="pvpanel">' + (d.requests.length ? '<d
 function support() { const em = (PV.status && PV.status.support) || ""; return '<div class="pvpanel" style="max-width:720px"><h3>Send Grooveville a message</h3><p class="pvnote" style="margin-bottom:14px">Don’t include card numbers or passwords. Grooveville replies by email.</p><form class="pvform" id="pvsup" onsubmit="return false"><label class="pvf"><span>Subject</span><input class="pvin" name="subject" maxlength="120"></label><label class="pvf"><span>Message</span><textarea name="message" maxlength="3000"></textarea></label><div><button class="pvbtn pk" data-act="pv-support">Send</button></div></form></div>' }
 function listingGrid(j, availableOnly) {
   const L = (j.listings || []).filter(l => !availableOnly || l.available);
-  return (j.closed ? '<div class="pvbanner tl">Rental requests open soon.</div>' : '') + (L.length ? Object.entries(L.reduce((a, l) => ((a[l.category] = a[l.category] || []).push(l), a), {})).map(([c, items]) => '<h3 style="margin:8px 0 14px">' + E(CAT[c] || c) + '</h3><div class="pvcards" style="margin-bottom:26px">' + items.map(l => '<a class="pvcardx" href="#rentals/item/' + E(l.id) + '"><div class="pvcimg">' + img(l.photos[0]) + '</div><div class="pvcb"><b>' + E(l.name) + '</b><span class="pvprice">' + $m(l.price_cents) + ' / ' + UNIT[l.unit] + '</span><small>' + (l.available ? (l.deposit_cents ? $m(l.deposit_cents) + " deposit" : "No deposit") : "Coming soon") + '</small></div></a>').join("") + '</div>').join("") : '<div class="pvempty">No rentals are currently available.</div>');
+  return (j.closed ? '<div class="pvbanner tl">Rental requests open soon.</div>' : '') + (L.length ? Object.entries(L.reduce((a, l) => ((a[l.category] = a[l.category] || []).push(l), a), {})).map(([c, items]) => '<h3 id="gf-rental-' + E(c) + '" tabindex="-1" style="scroll-margin-top:100px;margin:8px 0 14px">' + E(CAT[c] || c) + '</h3><div class="pvcards" style="margin-bottom:26px">' + items.map(l => '<a class="pvcardx" href="#rentals/item/' + E(l.id) + '"><div class="pvcimg">' + img(l.photos[0]) + '</div><div class="pvcb"><b>' + E(l.name) + '</b><span class="pvprice">' + $m(l.price_cents) + ' / ' + UNIT[l.unit] + '</span><small>' + (l.available ? (l.deposit_cents ? $m(l.deposit_cents) + " deposit" : "No deposit") : "Coming soon") + '</small></div></a>').join("") + '</div>').join("") : '<div class="pvempty">No rentals are currently available.</div>');
 }
 async function browse(d) {
   const body = listingGrid(await PV.api("rentals/listings"), !d);
