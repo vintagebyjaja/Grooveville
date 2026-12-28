@@ -1909,7 +1909,6 @@ function navLinks(){
     '<a href="#rentals"'+(/^rentals(?:[/?]|$)/.test(r)?' class="on"':'')+'>Rentals</a>'+
     '<a href="#events"'+(/^(events|entertainment|e\/|h\/|host)/.test(r)?' class="on"':'')+'>Events</a>'+
     (window.GrooveFuture?.paused?"":mediaNav())+
-    '<a href="#calendar"'+on("calendar")+'>Calendar</a>'+
     '<a href="#collab"'+on("collab")+'>Collaborate</a>'+
     '<a href="#story"'+on("story")+'>Our Story</a>'+
     '<a href="#groove"'+(["groove","signin","join"].includes(r)||r.startsWith("portal")||r.startsWith("team")?' class="on"':'')+'>Groove Team</a>'+
@@ -1973,7 +1972,7 @@ function viewHome(){
   const H={...siteCfg("home")},SH={...stv("home")},acc=ACCENTS[SH.accent]||ACCENTS.peach;
   if(/\b(?:nine|9) companies\b/i.test(H.heroP||""))H.heroP="Entertainment, rentals and the world of Shadow Crown Universe.";
   if(/\b(?:nine|9) companies\b/i.test(SH.kicker2||""))SH.kicker2="Entertainment. Rentals. Stories.";
-  if(/^(?:#vine|#brands)$/.test(SH.heroLink||"")||tuckedCompanyLink(SH.heroLink)){SH.heroLink="#b-scu";SH.heroBtn="Explore Shadowcrown";}
+  if(/^(?:#vine|#brands)$/.test(SH.heroLink||"")||tuckedCompanyLink(SH.heroLink)){SH.heroLink="#b-scu";SH.heroBtn="Explore Shadowcrown";}else if(/^#calendar(?:[/?]|$)/.test(SH.heroLink||"")){SH.heroLink="#events";SH.heroBtn="Explore Events";}
   const parts={quick:homeQuick(SH.quick),story:homeStory(SH.story)},order=(Array.isArray(SH.order)?SH.order:["quick","story"]).filter(k=>parts[k]!==undefined);
   Object.keys(parts).forEach(k=>{if(!order.includes(k))order.push(k)});
   const bot=order.map(k=>parts[k]).filter(Boolean).join("");
@@ -1995,7 +1994,7 @@ function quickThumb(it){
   if(dflt&&ASSETS[dflt])return '<img src="'+esc(ASSETS[dflt])+'" alt="" loading="lazy">';
   const c=["#F4A987","#b7a1e5","#68d4d0","#e8c27a"];const n=String(it.label||"x").length;return sculpt(n+3,c[n%4],c[(n+1)%4],"#2a1d26");
 }
-function homeQuick(q){if(!q||q.on===false)return "";const items=(q.items||[]).filter(it=>it&&it.label&&!tuckedCompanyLink(it.link)&&(!window.GrooveFuture?.paused||!/^#(?:music|live|tv|reads|b-ent\/radio)(?:[/?]|$)/.test(it.link||""))&&!/groove\s*guide/i.test(it.label)&&!/(?:^|\/)guide(?:[/?#]|$)/i.test(it.link||"")).map(it=>/^(?:#vine|#brands|#b-scu)$/.test(it.link||"")?{...it,label:"Shadowcrown",link:"#b-scu",slot:"card-scu"}:it);if(!items.length)return "";
+function homeQuick(q){if(!q||q.on===false)return "";const items=(q.items||[]).filter(it=>it&&it.label&&!/^#calendar(?:[/?]|$)/.test(it.link||"")&&!tuckedCompanyLink(it.link)&&(!window.GrooveFuture?.paused||!/^#(?:music|live|tv|reads|b-ent\/radio)(?:[/?]|$)/.test(it.link||""))&&!/groove\s*guide/i.test(it.label)&&!/(?:^|\/)guide(?:[/?#]|$)/i.test(it.link||"")).map(it=>/^(?:#vine|#brands|#b-scu)$/.test(it.link||"")?{...it,label:"Shadowcrown",link:"#b-scu",slot:"card-scu"}:it);if(!items.length)return "";
   return '<div class="quick" data-edit="home.quick"><div class="qh"><h2>'+esc(q.title||"Quick Access")+'</h2><button class="qnext" data-act="q-next" aria-label="Show more quick links">→</button></div><div class="qrow" id="qrow">'+
     items.map(it=>'<a class="qcard" href="'+esc(it.link||"#home")+'"'+(/^https:/.test(it.link||"")?' target="_blank" rel="noopener"':'')+'><span class="qi">'+quickThumb(it)+'</span><b>'+esc(it.label)+'</b></a>').join("")+'</div></div>';
 }
@@ -2018,7 +2017,7 @@ function viewBrands(){
   const card=b0=>{const b=brandInfo(b0.id),im=slotSrc("card-"+b.id);return '<a class="vcard'+(b.id==="aelio"?" aelio":"")+'" href="#b-'+b.id+'" style="'+cvar(b.id)+'">'+(im?imgTag("card-"+b.id,b.name,""):'<span class="art" aria-hidden="true"><b>'+esc(b.short.slice(0,4))+'</b></span>')+(b.developing?'<span class="tag">Ripening</span>':'')+'<span class="vc"><span><h3>'+esc(b.name.replace(/^Grooveville /,""))+'</h3><small>'+esc(b.cat||b.role)+'</small></span><span class="arrowbtn" aria-hidden="true">→</span></span></a>'};
   return '<section class="gal page" id="brands"><div class="wrap"><div class="ghead"><div><div class="kicker">Featured companies</div><h1 class="disp" style="margin-top:12px;font-size:clamp(36px,4.8vw,58px)">Explore<br>the brands.</h1></div><a class="arrowbtn" href="#vine" aria-label="Back to the Groove Vine" style="color:var(--peach-ink);margin-bottom:6px">→</a>'+
     '<div class="count"><span id="galN">01 / '+pad(feat.length)+'</span><button data-act="gal" data-d="-1" aria-label="Previous companies">←</button><button data-act="gal" data-d="1" aria-label="Next companies">→</button></div></div>'+
-    '<div class="cards" id="galCards" tabindex="0" aria-label="Featured companies">'+feat.map(card).join("")+'</div>'+pnext("#calendar","Upcoming events")+'</div></section>';
+    '<div class="cards" id="galCards" tabindex="0" aria-label="Featured companies">'+feat.map(card).join("")+'</div>'+pnext("#events","Upcoming events")+'</div></section>';
 }
 function eventsEditorial(){
   const ev=upcomingPublic(null,6);
@@ -2998,7 +2997,7 @@ function fillFooter(){
   const g=$("#footgrid");if(!g)return;
   g.innerHTML='<div><img src="'+LOGO+'" alt="" width="48" height="48" style="border-radius:50%"><p style="margin-top:14px;max-width:30ch">The Creative House. Different worlds, one Groove, rooted in Charlotte, NC.</p><div style="display:flex;gap:14px;margin-top:12px"><a href="https://www.instagram.com/grooveville.ent/" target="_blank" rel="noopener">Instagram ↗</a></div></div>'+
     '<div><h4>Shadowcrown</h4><a href="#b-scu">Shadow Crown Universe</a></div>'+
-    '<div><h4>Explore</h4><a href="#home">Home</a><a href="#b-scu">Shadowcrown</a><a href="#calendar">Calendar</a><a href="#collab">Collaborate</a><a href="#b-ent/radio">Grooveville Radio</a><a href="#story">Our story</a></div>'+
+    '<div><h4>Explore</h4><a href="#home">Home</a><a href="#b-scu">Shadowcrown</a><a href="#collab">Collaborate</a><a href="#b-ent/radio">Grooveville Radio</a><a href="#story">Our story</a></div>'+
     '<div><h4>Groove Team</h4><a href="#groove">Sign in</a><a href="#join">Join a team</a>'+'<a href="mailto:'+esc(pub().contactEmail||"")+'"'+(pub().contactEmail?'':' hidden')+'>Contact</a></div>';
 }
 
@@ -3115,7 +3114,7 @@ function entSub(sub){
   if(sub==="artists"){setTimeout(()=>location.replace("#music/artists"),0);return '<div class="empty">Opening artists…</div>'}
   if(sub==="radio"){const ids=soundtrackIds();return radioCard(true)+'<div class="msec"><h2>On the station</h2>'+(ids.length?songList(ids.map(id=>MU().songs[id]),"soundtrack"):'<div class="empty">'+(S.isAdmin?'No songs in the rotation yet. <a href="#ent-soundon">Add them in Back office › Entertainment › Sound On / Radio</a>.':'Songs will appear here soon.')+'</div>')+'</div>'+
     '<div class="msec"><h2>How the radio works</h2><div class="card"><p style="max-width:70ch">Grooveville Radio plays exclusive Grooveville songs: music owned or authorized by Grooveville and streamed right here. Turn on <b>Sound On</b> anywhere on the site and the station keeps playing as you move around. Starting a video pauses the radio.</p></div></div>'}
-  if(sub==="events"){const ev=upcomingEvents(pub().events).filter(e=>e.brand==="ent"||e.brand==="music").slice(0,12);return ev.length?'<div class="evlist">'+ev.map(e=>evRow(e)).join("")+'</div>':'<div class="empty">No Entertainment events are posted yet. Watch the <a href="#calendar">calendar</a>.</div>'}
+  if(sub==="events"){const ev=upcomingEvents(pub().events).filter(e=>e.brand==="ent"||e.brand==="music").slice(0,12);return ev.length?'<div class="evlist">'+ev.map(e=>evRow(e)).join("")+'</div>':'<div class="empty">No Entertainment events are posted yet. See the <a href="#events">Events page</a>.</div>'}
   return "";
 }
 
@@ -4181,7 +4180,7 @@ const MI={
   sound:'<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'
 };
 const mIco=k=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(MI[k]||"")+'</svg>';
-const MENU_DEST=[["home","#home","home","Home","Start here"],["vine","#b-scu","crown","Shadowcrown","Books & stories"],["rentals","#rentals","home","Rentals","Browse and manage rentals"],["events","#events","cal","Events","Find tickets or host an event"],["music","#music","music","Media Hub","Music & originals"],["live","#live","live","Watch Live","Shows & events"],["tv","#tv","tv","Grooveville TV","Videos & playlists"],["radio","#b-ent/radio","radio","Grooveville Radio","Exclusive sound"],["cal","#calendar","cal","Calendar","Events"],["collab","#collab","collab","Collaborate","Opportunities"],["story","#story","story","Our Story","Who we are"],["team","#groove","team","Groove Team","The people"]];
+const MENU_DEST=[["home","#home","home","Home","Start here"],["vine","#b-scu","crown","Shadowcrown","Books & stories"],["rentals","#rentals","home","Rentals","Browse and manage rentals"],["events","#events","cal","Events","Find tickets or host an event"],["music","#music","music","Media Hub","Music & originals"],["live","#live","live","Watch Live","Shows & events"],["tv","#tv","tv","Grooveville TV","Videos & playlists"],["radio","#b-ent/radio","radio","Grooveville Radio","Exclusive sound"],["collab","#collab","collab","Collaborate","Opportunities"],["story","#story","story","Our Story","Who we are"],["team","#groove","team","Groove Team","The people"]];
 const GLOWS={mixed:["#F4A987","#b7a1e5","#68d4d0","#e8c27a"],warm:["#F4A987","#e8c27a","#e59a72","#f2c48f"],cool:["#b7a1e5","#68d4d0","#8fb3ff","#a28be0"]};
 const TOP_ROUTES=["home","","vine","rentals","events","live","music"];
 function mTabOn(k){
@@ -4238,7 +4237,6 @@ function srchIndex(){
   const out=MENU_DEST.filter(([k])=>!window.GrooveFuture?.paused||!["music","live","tv","radio"].includes(k)).map(([k,h,ic,l,sub])=>({t:l,s:sub,h,k:"Page",ic}));
   publicCompanies().forEach(b0=>{const b=brandInfo(b0.id);out.push({t:b.name,s:b.cat||b.tagline||"",h:"#b-"+b.id,k:"Company",ic:"vine"})});
   try{pubList(MU().songs).forEach(s=>out.push({t:s.title,s:artistName(s),h:"#song/"+s.id,k:"Song",ic:"music"}));pubList(MU().artists).forEach(a=>out.push({t:a.name,s:"Artist",h:"#artist/"+a.id,k:"Artist",ic:"team"}));pubList(MU().tvVideos).slice(0,60).forEach(v=>out.push({t:v.title,s:"Grooveville TV",h:"#tv",k:"Video",ic:"tv"}))}catch(e){}
-  try{upcomingPublic(null,30).forEach(e=>out.push({t:e.title,s:fmtDate(e.date),h:"#calendar",k:"Event",ic:"cal"}))}catch(e){}
   return out;
 }
 function srchOpen(){musicSubscribe();let o=$("#srch");if(!o){o=document.createElement("div");o.id="srch";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label","Search");document.body.appendChild(o)}
@@ -4465,8 +4463,8 @@ function pvBar(){const b=$("#pvbar");if(!b)return;
 /* ===== Website Studio UI (Back office › Website Studio) and Media Library (Back office › Media Library) ===== */
 const WS_TABS=[["visual","Visual editor"],["images","All images"],["companies","Companies"],["aelio","AELIO"],["music","Music & Radio"],["history","History"]];
 const WS_DEV={desktop:[1366,860],tablet:[834,1112],mobile:[390,844]};
-const WS_PAGES=[["#home","Home"],["menu","Menu (phones)"],["#vine","Companies"],["#music","Music"],["#live","Watch Live"],["#story","Our Story"],["#collab","Collaborate"],["#b-ent","Entertainment"],["#b-aelio","AELIO"],["#calendar","Calendar"]];
-const WS_LINKS=["#home","#vine","#brands","#live","#music","#music/artists","#music/albums","#music/playlists","#tv","#b-ent/radio","#calendar","#collab","#story","#groove","#b-aelio","#shadowcrown","https://aelio.live/"];
+const WS_PAGES=[["#home","Home"],["menu","Menu (phones)"],["#vine","Companies"],["#music","Music"],["#live","Watch Live"],["#story","Our Story"],["#collab","Collaborate"],["#b-ent","Entertainment"],["#b-aelio","AELIO"]];
+const WS_LINKS=["#home","#vine","#brands","#live","#music","#music/artists","#music/albums","#music/playlists","#tv","#b-ent/radio","#collab","#story","#groove","#b-aelio","#shadowcrown","https://aelio.live/"];
 const SLOT_EXTRA={"home-storycard":{label:"Story card",r:"16/9",mr:"16/9",g:"Homepage"},"companies-art":{label:"Companies header art",r:"16/9",mr:"16/10",g:"Companies"}};
 function slotDef(id){const s=(typeof slotList==="function"?slotList():[]).find(x=>x.id===id)||SLOT_EXTRA[id]||{};const q=/^quick-(\d+)$/.exec(id);
   const d=Object.assign({id,label:q?"Quick Access card "+q[1]:id.startsWith("menu-")?"Menu tile image":slotLabel(id),r:q?"3/4":id.startsWith("menu-")?"4/3":"16/9"},s);
@@ -8319,7 +8317,7 @@ function render(){
   let h;
   const pvh=typeof pvRoute==="function"?pvRoute(r):null;
   if(pvh!=null)h=pvh;
-  else if(r==="calendar")h=viewPublicCalendar();
+  else if(r==="calendar"||r.startsWith("calendar?")||r.startsWith("calendar/")){location.replace("#events");return}
   else if(r.startsWith("collab"))h=viewCollab(r.split("-")[1]);
   else if(r.startsWith("b-")&&BR[r.slice(2).split("/")[0]]){const id=r.slice(2).split("/")[0];h=PUBLIC_SERVICE_IDS.includes(id)?viewBrand(id,r.slice(2).split("/")[1]||""):viewBrand("scu");}
   else if(r==="signin"||r==="groove")h=viewGroove();
