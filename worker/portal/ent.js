@@ -131,7 +131,7 @@ export async function entApi(C) {
     if (free) { await issueTickets(env, D, o, base); await audit(D, u ? u.uid : "guest", "order_free", "order", id, { qty }); return J({ ok: true, free: true, order: id, token: tok }) }
     const host = await one(D, "SELECT * FROM hosts WHERE id = ?", e.host_id);
     try {
-      const sess = await stripe(env, "POST", "checkout/sessions", { mode: "payment", customer_email: email, client_reference_id: id, expires_at: Math.floor(Date.now() / 1000) + 30 * 60 + 15,
+      const sess = await stripe(env, "POST", "checkout/sessions", { mode: "payment", managed_payments: { enabled: false }, customer_email: email, client_reference_id: id, expires_at: Math.floor(Date.now() / 1000) + 30 * 60 + 15,
         line_items: disc ? [{ quantity: 1, price_data: { currency: "usd", unit_amount: total, product_data: { name: e.title + " · " + qty + " ticket" + (qty > 1 ? "s" : "") + " (code " + promo + ")" } } }] : items.map(({ t, q }) => ({ quantity: q, price_data: { currency: "usd", unit_amount: t.price_cents, product_data: { name: e.title + " · " + t.name } } })),
         metadata: { gvp: "order", order: id, event: e.id }, payment_intent_data: { metadata: { gvp: "order", order: id, event: e.id }, description: "Tickets: " + e.title + (host && !host.grooveville ? " (hosted by " + host.name + ")" : "") },
         success_url: base + "/#order/" + id + "." + tok + "?paid=1", cancel_url: base + "/#e/" + e.slug + "?cancel=" + id + "." + tok }, { idem: "order-" + id, fetcher: C.fetcher });
