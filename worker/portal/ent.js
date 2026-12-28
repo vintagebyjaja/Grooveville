@@ -258,5 +258,5 @@ export async function entCron(env, D, S, fetcher) {
   }
   await run(D, "UPDATE events SET status = 'sales_closed', updated = ? WHERE status = 'published' AND sales_close IS NOT NULL AND sales_close <= ?", now(), ln);
   await run(D, "UPDATE events SET status = 'completed', updated = ? WHERE status IN ('published','sales_closed') AND end <= ?", now(), ln);
-  for (const v of await all(D, "SELECT * FROM host_verifications WHERE purge_after IS NOT NULL AND purge_after < ? AND doc_keys != '[]' LIMIT 50", now())) { for (const k of pj(v.doc_keys, [])) await env.STUDIO_BUCKET.delete(k).catch(() => { }); await run(D, "UPDATE host_verifications SET doc_keys = '[]' WHERE id = ?", v.id); await audit(D, "system", "verification_docs_purged", "host", v.host_id, {}) }
+  if (env.STUDIO_BUCKET) for (const v of await all(D, "SELECT * FROM host_verifications WHERE purge_after IS NOT NULL AND purge_after < ? AND doc_keys != '[]' LIMIT 50", now())) { for (const k of pj(v.doc_keys, [])) await env.STUDIO_BUCKET.delete(k).catch(() => { }); await run(D, "UPDATE host_verifications SET doc_keys = '[]' WHERE id = ?", v.id); await audit(D, "system", "verification_docs_purged", "host", v.host_id, {}) }
 }

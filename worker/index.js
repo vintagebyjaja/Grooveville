@@ -261,6 +261,7 @@ async function api(req, env, ctx) {
   if (p.startsWith("/api/creative/") || p.startsWith("/api/reads/")) return creativeApi(req, env, ctx, { p, url, verifyIdToken });
 
   if (p.startsWith("/api/site/")) return siteApi(req, env, ctx, { p, url, verifyIdToken, fsField });
+  if (/^\/api\/(music|songrate)\//.test(p) && env.MUSIC_ENABLED === "false") return json({ error: "Grooveville Music is temporarily unavailable" }, 503);
   if (/^\/api\/(music|tv|songrate)\//.test(p)) return musicApi(req, env, ctx, { p, url, verifyIdToken, fsField, presignR2: r2Link, yt, isoDur });
   const SH = await getShows(env);
   if (p === "/api/live" || p === "/api/episodes") {
@@ -288,8 +289,8 @@ async function api(req, env, ctx) {
     const rank = await studioRank(env, user, s);
     if (!rank) return json({ error: "No Studio access for this show" }, 403);
     if (p === "/api/sync") { if (rank < ROLE_RANK.manager) return json({ error: "Managers only" }, 403); SHOW_CACHE = null; const st = await syncShow(env, s); return json(Object.assign(publicLive(st), { errors: st.errors || [] })) }
-    if (p === "/api/studio/status") return json(Object.assign(publicLive(await loadState(env, s)), { lastEnded: (await loadState(env, s)).lastEnded || null, rank, errors: rank >= 4 ? (await loadState(env, s)).errors || [] : [], storage: !!(env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY && env.CF_ACCOUNT_ID) }));
-    if (!(env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY && env.CF_ACCOUNT_ID && env.R2_BUCKET_NAME)) return json({ error: "Studio storage isn't set up yet (R2 keys missing)" }, 503);
+    if (p === "/api/studio/status") return json(Object.assign(publicLive(await loadState(env, s)), { lastEnded: (await loadState(env, s)).lastEnded || null, rank, errors: rank >= 4 ? (await loadState(env, s)).errors || [] : [], storage: !!(env.STUDIO_BUCKET && env.R2_BUCKET_NAME && env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY && env.CF_ACCOUNT_ID) }));
+    if (!(env.STUDIO_BUCKET && env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY && env.CF_ACCOUNT_ID && env.R2_BUCKET_NAME)) return json({ error: "Studio storage is temporarily unavailable (R2 binding or keys missing)" }, 503);
     if (p === "/api/studio/upload") {
       if (rank < ROLE_RANK.editor) return json({ error: "Editors and above can upload recordings" }, 403);
       const kind = body.kind === "export" ? "exports" : "recordings";
@@ -357,6 +358,7 @@ export default {
         return privateGuideResponse(json({ error: "Guide unavailable" }, 503));
       }
     }
+    if (env.MUSIC_ENABLED === "false" && /^\/(artist|song)\//.test(url.pathname)) return Response.redirect(url.origin + "/#b-ent", 302);
     const am = /^\/artist\/([a-z0-9-]{1,60})\/?$/.exec(url.pathname);
     if (am) return artistShare(env, am[1], url);
     const sm = /^\/song\/([A-Za-z0-9_-]{2,64})\/?$/.exec(url.pathname);
@@ -370,17 +372,25 @@ export default {
     if (url.pathname.startsWith("/api/")) {
       try { return await api(req, env, ctx) } catch (e) { return json({ error: "Server error" }, 500) }
     }
-    return env.ASSETS.fetch(req);
+    const asset = await env.ASSETS.fetch(req);
+    // Reversible temporary UI pause: only applies to HTML pages served by this Worker.
+    if (env.MUSIC_ENABLED === "false" && (asset.headers.get("content-type") || "").includes("text/html") && ["/", "/index.html", "/grooveville.html"].includes(url.pathname)) {
+      return new HTMLRewriter().on("head", { element(el) { el.append('<style>a[href="#music"],a[href^="#music/"],a[href^="#song/"],a[href^="#artist/"],a[href^="#album/"],a[href^="#playlist/"],a[href^="#charts"],a[href="#songrate"],a[href="#b-ent/music"],a[href="#b-ent/artists"],a[href="#b-ent/radio"],a[href="#b-music"],a[href^="#ent-library"],a[href^="#ent-upload"],a[href^="#ent-artists"],a[href^="#ent-albums"],a[href^="#ent-playlists"],a[href^="#ent-soundon"],a[href^="#ent-songrate"],a[href^="#ent-charts"],a[href^="#ent-verify"],[data-act="sound"],#mp{display:none!important}</style><script>(function(){function pauseMusic(){if(/^#(?:music(?:[/?]|$)|song\\/|artist\\/|album\\/|playlist\\/|charts(?:[/?]|$)|songrate(?:[/?]|$)|b-music(?:[/?]|$)|b-ent\\/(?:music|artists|radio)(?:[/?]|$)|ent-(?:library|upload|artists|albums|playlists|soundon|songrate|charts|verify)(?:[/?]|$))/.test(location.hash))location.replace("#b-ent");}try{sessionStorage.removeItem("gvSound")}catch(e){}pauseMusic();window.addEventListener("hashchange",pauseMusic,true)})();</script>', {html:true}); } }).transform(asset);
+    }
+    return asset;
   },
   async scheduled(event, env, ctx) {
-    const SH = await getShows(env);
-    for (const [s, cfg] of Object.entries(SH)) if (!cfg.disabled) ctx.waitUntil(syncShow(env, s, null, cfg).catch(() => {}));
-    ctx.waitUntil(contentCron(env).catch(() => {}));
-    ctx.waitUntil(genCron(env).catch(() => {}));
+    if (env.STUDIO_BUCKET) {
+      const SH = await getShows(env);
+      for (const [s, cfg] of Object.entries(SH)) if (!cfg.disabled) ctx.waitUntil(syncShow(env, s, null, cfg).catch(() => {}));
+      ctx.waitUntil(contentCron(env).catch(() => {}));
+      ctx.waitUntil(genCron(env).catch(() => {}));
+    }
     if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() % 10 < 2) ctx.waitUntil(portalCron(env).catch(e => console.log("portal cron", e && e.message)));
   },
   /* Content Autopilot background work (Cloudflare Queue "grooveville-autopilot"): one step per message */
   async queue(batch, env, ctx) {
+    if (!env.STUDIO_BUCKET) { for (const m of batch.messages) m.retry({ delaySeconds: 900 }); return; }
     for (const m of batch.messages) { try { await autopilotQueue(env, m.body); m.ack() } catch (e) { console.log("autopilot queue", e && e.message); m.retry({ delaySeconds: 60 }) } }
   }
 };

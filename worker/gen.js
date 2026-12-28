@@ -69,6 +69,7 @@ async function finish(env, j, status, err) { j.status = status; j.finishedAt = n
   if (j.verify && status !== "canceled") await wj(env, verKey(j.engine), { ok: status === "succeeded", job: j.id, at: now(), by: j.email, error: status === "succeeded" ? "" : j.error }) }
 
 export async function genApi(req, env, ctx, h) {
+  if (!env.STUDIO_BUCKET) return J({ error: "Generation storage is temporarily unavailable" }, 503);
   const { p, url } = h, f = h.fetcher, method = req.method;
   /* ---- called by the GPU worker (signed, no user token) ---- */
   let m = p.match(/^\/api\/gen\/in\/([a-z0-9]+)\/(\d+)\.([0-9a-f]{40})\/(.+)$/);
@@ -132,7 +133,7 @@ async function callback(env, b) {
 }
 /* every cron tick: stop jobs that ran past their limit so nothing keeps billing GPU time */
 export async function genCron(env, fetcher) {
-  if (!cfgOk(env)) return; const act = await rj(env, ACTIVE, []);
+  if (!env.STUDIO_BUCKET || !cfgOk(env)) return; const act = await rj(env, ACTIVE, []);
   for (const id of act) { const j = await rj(env, jobKey(id), null); if (!j || done(j.status)) { await setActive(env, id, false); continue }
     const start = Date.parse(j.dispatchedAt || j.createdAt), lim = ENGINES[j.engine].maxSec * 1000 + 120000;
     if (Date.now() - start > lim) { try { await (fetcher || fetch)(env.GEN_WORKER_URL.replace(/\/$/, "") + "/jobs/" + j.id + "/cancel", { method: "POST", headers: { authorization: "Bearer " + env.GEN_WORKER_TOKEN } }) } catch (e) { }

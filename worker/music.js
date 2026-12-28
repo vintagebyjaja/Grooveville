@@ -31,6 +31,7 @@ export function parseRange(h, size) {
   return { offset: start, length: end - start + 1 };
 }
 export async function serveR2(env, key, req, type, cache) {
+  if (!env.STUDIO_BUCKET) return json({ error: "Storage is temporarily unavailable" }, 503);
   const head = await env.STUDIO_BUCKET.head(key); if (!head) return new Response("Not found", { status: 404 });
   const size = head.size, rg = parseRange(req.headers.get("range"), size);
   const base = { "content-type": type || (head.httpMetadata || {}).contentType || "application/octet-stream", "accept-ranges": "bytes", "cache-control": cache, etag: head.httpEtag };
@@ -74,6 +75,7 @@ const pickThumb = th => { th = th || {}; return (th.maxres || th.standard || th.
 export async function musicApi(req, env, ctx, h) {
   const { p, url, verifyIdToken, fsField, presignR2, yt, isoDur } = h;
   const fetcher = h.fetcher;
+  if (!env.STUDIO_BUCKET && !p.startsWith("/api/tv/")) return json({ error: "Music storage is temporarily unavailable" }, 503);
   /* public: stream published originals */
   let m = /^\/api\/music\/a\/([A-Za-z0-9_-]{2,64})$/.exec(p);
   if (m && (req.method === "GET" || req.method === "HEAD")) {
@@ -141,7 +143,7 @@ export async function musicApi(req, env, ctx, h) {
   const role = (await fsField(env, "access/" + user.uid, user, "role", fetcher)).toLowerCase().trim();
   if (role !== "founder" && role !== "hnic") return json({ error: "Founder only" }, 403);
   let b = {}; if (req.method === "POST") { try { b = await req.json() } catch (e) { } }
-  const r2ready = env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY && env.CF_ACCOUNT_ID;
+  const r2ready = env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY && env.CF_ACCOUNT_ID && env.R2_BUCKET_NAME;
   /* Direct upload through the Worker's R2 binding (no R2 API keys needed). Workers accept bodies up to 100 MB. */
   if (p === "/api/music/put" && req.method === "PUT") {
     const key = url.searchParams.get("key") || "", isAudio = key.startsWith("music/audio/");

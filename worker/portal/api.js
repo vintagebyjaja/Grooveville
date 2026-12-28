@@ -13,6 +13,7 @@ const TYPES = { pub: /^image\/(png|jpeg|webp)$/, verification: /^(image\/(png|jp
 
 export async function portalApi(req, env, ctx, h) {
   const url = new URL(req.url), p = url.pathname; let D;
+  if (!env.STUDIO_BUCKET && (p === "/api/p/upload" || p.startsWith("/api/p/file/") || p.startsWith("/api/p/img/") || p.startsWith("/api/p/doc") || p === "/api/p/host/verify")) return J({ error: "Portal file storage is temporarily unavailable" }, 503);
   try { D = await db(env) } catch (e) { return J({ error: e.message, setup: "d1" }, 503) }
   try {
     /* Stripe webhook (portal endpoint) */
