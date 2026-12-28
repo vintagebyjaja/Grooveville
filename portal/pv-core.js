@@ -46,6 +46,37 @@ PV.cityArt = () => '<svg viewBox="0 0 240 120"><defs><linearGradient id="pvcg" x
 PV.logo = sec => { const g = window.GV && GV.brandLogo, id = sec === "RENTALS" ? "rentals" : sec === "ENTERTAINMENT" ? "ent" : "hq"; const src = (g && (g(id) || g("hq"))) || "/logo.webp"; return '<img class="pvlogo" src="' + E(src) + '" alt="" width="34" height="34">' };
 const LIGHT = ['ACCOUNT', 'AGREEMENTS', 'VERIFY'];
 PV.isLight = () => false; // Groove Future uses global CSS tokens rather than route-specific palettes.
+/* One account, multiple portals. Links are navigation only; every protected API still checks its role. */
+PV.portalSwitcher = function (me, cur) {
+  const outerFounder = !!(window.GV && GV.S && GV.S.isAdmin && GV.S.uid === me.uid);
+  const administrator = !!(me.founder || me.admin || outerFounder);
+  const finance = administrator || me.finance;
+  const links = [
+    ["#rentals", "Tenant portal", "home"],
+    ["#rentals/history", "My payment history", "card"],
+    ["#account", "Profile & settings", "user"]
+  ];
+  if (me.host) links.push(["#host", "Host dashboard", "star"]);
+  if (administrator) {
+    if (outerFounder) links.push(["#team", "Founder Back Office", "shield"]);
+    links.push(["#team-portals", me.founder || outerFounder ? "Founder portal · Stripe setup" : "Administration · Stripe setup", "gear"],
+      ["#team-portals/customers", "Renters & billing", "users"],
+      ["#team-portals/events", "Event management", "cal"]);
+  }
+  if (finance) links.push(["#team-portals/finance", "Payments & finance", "cash"]);
+  const link = ([href, label, icon]) => '<a href="' + href + '"' + (cur === href ? ' aria-current="page"' : '') + '>' + PV.ic(icon) + '<span>' + E(label) + '</span></a>';
+  return '<details class="pv-switch"><summary aria-label="Switch portal or manage account"><span class="pvav">' + E(PV.initials(me.profile)) + '</span><span class="pv-switch-label">Switch portal</span><svg class="pv-switch-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><nav class="pv-switch-menu" aria-label="Switch portal">' + links.map(link).join("") + '<button type="button" data-act="pv-signout">' + PV.ic("out") + '<span>Sign out</span></button></nav></details>';
+};
+document.addEventListener("click", e => {
+  document.querySelectorAll(".pv-switch[open]").forEach(d => {
+    if (!d.contains(e.target) || e.target.closest(".pv-switch-menu a, .pv-switch-menu button")) d.open = false;
+  });
+});
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  const d = e.target.closest && e.target.closest(".pv-switch[open]");
+  if (d) { d.open = false; d.querySelector("summary").focus(); }
+});
 PV.shell = function (o, body) {
   PV.rentalRecords = o.records || [];
   const light = false; // No forced theme on account, signing or rental pages.
@@ -59,7 +90,7 @@ PV.shell = function (o, body) {
   const test = PV.status && PV.status.stripe === "test" ? '<span class="pvmode" title="Stripe test mode: no real charges">TEST MODE</span>' : "";
   return '<div class="pv' + (o.theme ? ' ' + o.theme : '') + (light ? ' pvl' : '') + '">' +
     '<div class="pvtop"><a class="pvbrand" href="#home">' + PV.logo(o.sec) + 'GROOVEVILLE <span>LLC</span></a><span class="pvdiv"></span><span class="pvsec">' + E(o.sec) + '</span>' +
-    '<div class="pvtopr">' + search + test + (me.signedIn ? '<button class="pvicon" data-act="pv-notes" aria-label="Notifications' + (unread ? ", " + unread + " unread" : "") + '">' + PV.ic("bell") + (unread ? '<span class="pvdot">' + unread + '</span>' : '') + '</button><a class="pvav" href="#account" aria-label="Account">' + E(PV.initials(me.profile)) + '</a>' : '<button class="pvbtn sm pk" data-act="pv-signin">Sign in</button>') + '</div></div>' +
+    '<div class="pvtopr">' + search + test + (me.signedIn ? '<button class="pvicon" data-act="pv-notes" aria-label="Notifications' + (unread ? ", " + unread + " unread" : "") + '">' + PV.ic("bell") + (unread ? '<span class="pvdot">' + unread + '</span>' : '') + '</button>' + PV.portalSwitcher(me, cur) : '<button class="pvbtn sm pk" data-act="pv-signin">Sign in</button>') + '</div></div>' +
     (nav ? mobileNav : '') +
     '<div class="pvbody"' + (nav ? '' : ' style="grid-template-columns:1fr"') + '>' + (nav ? '<aside class="pvside"><div class="pvcard0">' + PV.ic(o.card[2] || "home") + '<div><b>' + E(o.card[0]) + '</b><small>' + E(o.card[1]) + '</small></div></div><nav aria-label="' + E(o.sec) + '">' + nav + '</nav>' + (o.art !== false ? '<div class="pvsideart">' + PV.cityArt() + '<b>GROOVEVILLE</b><small>— ' + E(o.sec) + ' —</small></div>' : '') + '</aside>' : '') +
     '<main class="pvmain">' + (o.hero ? '<section class="pvhero"' + (o.hero.bg ? ' style="--hero-bg:' + o.hero.bg + '"' : '') + '>' + (o.hero.art ? '<div class="pvart" aria-hidden="true">' + o.hero.art + '</div>' : '') + '<div class="pvkick">' + E(o.hero.kick) + '</div><h1>' + o.hero.title + '</h1>' + (o.hero.sub ? '<p>' + E(o.hero.sub) + '</p>' : '') + '<div class="pvrule"></div></section>' : '') + body + '</main></div></div>';

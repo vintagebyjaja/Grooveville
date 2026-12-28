@@ -123,3 +123,17 @@ html[data-gf-paused] :is(.nav-media,.mm-media,.guide-project,a[href="#music"],a[
 @media(max-width:620px){.nav .wrap{gap:8px;flex-wrap:nowrap}.nav .logo{font-size:13px;gap:6px}.nav .logoimg{width:28px;height:28px}.gf-theme-toggle{padding:2px;min-height:34px}.gf-theme-toggle button{width:29px;height:29px}.gf-theme-toggle svg{width:16px;height:16px}.gf-theme-toggle::before{inset:2px auto 2px 2px;width:calc(50% - 2px)}.pv-public-hero{min-height:490px;align-items:end;background-position:68% top}.pv-public-hero::after{background:linear-gradient(0deg,var(--gf-surface) 2%,color-mix(in srgb,var(--gf-surface) 89%,transparent) 45%,transparent 100%)}.pv-public-copy{max-width:100%;width:100%;padding:150px 21px 31px}.pv-public-copy h1{font-size:clamp(2.25rem,9.8vw,3.8rem)}.pv-public-copy p{font-size:1rem;margin:14px 0 20px}.pv-public-copy .pvrow{gap:8px}.pv-public-copy .pvbtn.lg{padding:12px 15px;font-size:14px}.gf-cardbar{margin:0 16px 24px;gap:9px}.gf-linkcard{grid-template-columns:25px 1fr;gap:8px;min-height:94px;padding:12px 9px}.gf-linkcard svg{width:24px;height:24px}.gf-linkcard b{font-size:.8rem;letter-spacing:.01em}.gf-linkcard small{font-size:.75rem}.gf-linkcard .gf-arrow{display:none}.pv-public-content{padding-bottom:32px}.pv-public-section h2{gap:12px}.hh .bgimg{background-position:66% center}.hh .bgimg::after{background:linear-gradient(0deg,var(--gf-surface),color-mix(in srgb,var(--gf-surface) 78%,transparent) 52%,transparent)}.hh h1{font-size:clamp(3rem,11vw,4.6rem)}.nav .hacts{gap:5px}.nav .hbtn{width:32px;height:32px}.pvbtn{white-space:normal}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media print{.gf-theme-toggle{display:none!important}.pv,.pvpanel{background:#fff!important;color:#111!important;box-shadow:none!important}}
+
+/* Portal switcher: native disclosure, keyboard operable, shared across both themes. */
+.pv-switch{position:relative;flex:none;min-width:0}
+.pv-switch summary{display:flex;align-items:center;gap:7px;cursor:pointer;list-style:none;color:var(--gf-text);font-size:12px;font-weight:600;white-space:nowrap}
+.pv-switch summary::-webkit-details-marker{display:none}
+.pv-switch-chevron{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.pv-switch[open] .pv-switch-chevron{transform:rotate(180deg)}
+.pv-switch-menu{position:absolute;z-index:10;right:0;top:calc(100% + 12px);width:min(285px,calc(100vw - 32px));padding:7px;border:1px solid var(--gf-border);border-radius:13px;background:var(--gf-panel);box-shadow:0 12px 40px #0004;color:var(--gf-text)}
+.pv-switch-menu a,.pv-switch-menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:9px 10px;border:0;border-radius:7px;text-decoration:none;text-align:left;background:transparent;color:var(--gf-text);font:inherit;font-size:13px;cursor:pointer}
+.pv-switch-menu a:hover,.pv-switch-menu button:hover,.pv-switch-menu a[aria-current=page]{background:var(--gf-soft);color:var(--gf-accent-deep)}
+.pv-switch-menu svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.pv-switch-menu button{border-top:1px solid var(--gf-border);border-radius:0;margin-top:3px}
+.pvtop:has(.pv-switch[open]){z-index:20}
+@media(max-width:760px){.pv-switch-label{display:none}.pv-switch summary{gap:3px}}
