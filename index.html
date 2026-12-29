@@ -6,6 +6,7 @@
 <meta name="description" content="Grooveville LLC, The Creative House: entertainment, rentals and Shadow Crown Universe, rooted in Charlotte, NC.">
 <meta name="theme-color" content="#0C0C0E">
 <script src="/groove-future.js?v=groove-future-2"></script>
+<script defer src="/groove-intro.js?v=1"></script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Grooveville LLC">
 <meta property="og:title" content="Grooveville | The Creative House">
@@ -1556,7 +1557,7 @@ html.fbopen{overflow:hidden}
 </style>
 
 <link rel="stylesheet" href="/portal/portal.css?v=groove-future-2">
-<link rel="stylesheet" href="/groove-future.css?v=groove-future-6">
+<link rel="stylesheet" href="/groove-future.css?v=groove-future-7">
 </head>
 <body>
 <header class="nav"><div class="wrap">
@@ -1977,8 +1978,8 @@ function viewHome(){
   const parts={quick:homeQuick(SH.quick),story:homeStory(SH.story)},order=(Array.isArray(SH.order)?SH.order:["quick","story"]).filter(k=>parts[k]!==undefined);
   Object.keys(parts).forEach(k=>{if(!order.includes(k))order.push(k)});
   const bot=order.map(k=>parts[k]).filter(Boolean).join("");
-  return '<section class="hh hh2 al-'+(SH.align==="center"?"center":"left")+'" data-edit="home.hero" style="--acc:'+acc+'"><div class="bgimg" aria-hidden="true"></div><span class="glow g1" aria-hidden="true"></span><span class="glow g2" aria-hidden="true"></span>'+
-    '<div class="wrap hhin"><div class="hhtx"><div class="kicker">'+esc(H.heroEyebrow)+'</div><h1 class="disp">'+esc(H.heroA)+' <em>'+esc(H.heroB)+'</em></h1>'+(SH.kicker2?'<div class="caps">'+esc(SH.kicker2)+'</div>':'')+'<p>'+esc(H.heroP)+'</p>'+
+  return '<section class="hh hh2 gf-home-universe al-'+(SH.align==="center"?"center":"left")+'" data-edit="home.hero" style="--acc:'+acc+'"><div class="bgimg" aria-hidden="true"></div><span class="glow g1" aria-hidden="true"></span><span class="glow g2" aria-hidden="true"></span>'+
+    '<div class="wrap hhin"><div class="hhtx gf-brand-home"><img class="gf-home-mark" src="'+LOGO+'" alt="Grooveville LLC logo" width="168" height="168"><div class="kicker">'+esc(H.heroEyebrow)+'</div><h1 class="disp">'+esc(H.heroA)+' <em>'+esc(H.heroB)+'</em></h1>'+(SH.kicker2?'<div class="caps">'+esc(SH.kicker2)+'</div>':'')+'<p>'+esc(H.heroP)+'</p>'+
     '<div class="ctas"><a class="btn peach arr" href="'+esc(SH.heroLink||"#vine")+'">'+esc(SH.heroBtn||"Explore the Groove")+' <i aria-hidden="true">→</i></a></div></div>'+
     (bot?'<div class="hhbot n'+order.filter(k=>parts[k]).length+'">'+bot+'</div>':'')+'</div><div class="loc">Charlotte, NC<br><b>People. Ideas. Places.</b></div></section>'+(window.GrooveArchive?.home()||'');
 }
@@ -3022,81 +3023,9 @@ function setSound(on){
 }
 
 /* ---------- cinematic entry ---------- */
-function introWanted(){if(PREVIEW.on)return false;try{if(sessionStorage.getItem("gvIntro"))return false}catch(e){}return S.route==="home"}
-let INTRO_RAF=0,INTRO_T=[];
-const SHOT_R=2.73;
-function introLayout(el){const W=innerWidth,H=innerHeight;let sh,st;
-  if(W/H>=1.15){sh=Math.min(W/SHOT_R,H*.72);st=(H-sh)/2}else{sh=Math.min(H*.56,W*1.25);st=Math.max(70,H*.16)}
-  el.style.setProperty("--st",Math.round(st)+"px");el.style.setProperty("--sh",Math.round(sh)+"px")}
-function grainURL(){const c=document.createElement("canvas");c.width=c.height=180;const x=c.getContext("2d"),d=x.createImageData(180,180);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}x.putImageData(d,0,0);return c.toDataURL()}
-function showIntro(){
-  if($(".intro"))return;
-  const reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const slow=navigator.connection&&(navigator.connection.saveData||/2g/.test(navigator.connection.effectiveType||""));
-  const v=media("intro-video"),p=media("intro-poster");
-  const useVid=v&&v.url&&!slow&&!reduce;
-  const still=window.GrooveFuture?.getTheme()==="light"?"/media/groove-future-light.webp":"/media/groove-future-dark.webp";
-  const el=document.createElement("div");el.className="intro closed"+(reduce?" done":"");el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label","Welcome to Grooveville");
-  el.innerHTML='<div class="cine"><div class="rumble"><div class="shot">'+(useVid?'<video muted playsinline autoplay loop preload="metadata" poster="'+esc(still)+'" src="'+esc(v.url)+'" data-has-audio="'+(v.audio?"1":"0")+'"></video>':'<img src="'+esc(still)+'" alt="'+esc((p&&p.alt)||"A dark car drives toward the Charlotte skyline at sunset")+'">'+(reduce?'':'<canvas aria-hidden="true"></canvas>'))+'</div></div>'+
-    '<div class="grade"></div><div class="grain" style="background-image:url('+grainURL()+')"></div><div class="vig"></div><div class="sweep"></div></div>'+
-    '<div class="bar top"><div class="brandmark"><b>GROOVEVILLE</b><span>The Creative House</span></div><div class="c">Charlotte, NC<small>Est. MMXXVI</small></div><div class="r"><button class="soundbtn'+(S.sound?" on":"")+'" data-act="sound" aria-pressed="'+(S.sound?"true":"false")+'"><span class="lbl">'+(S.sound?"Sound on":"Sound off")+'</span><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button></div></div>'+
-    '<div class="ttl" aria-hidden="true"><b>GROOVEVILLE</b><span>The Creative House</span></div>'+
-    '<div class="bar bot"><div class="icenter"><div class="tagline">Different worlds. One Groove.</div><button class="gobtn" data-act="intro-go">LET\'S GROOVE <i aria-hidden="true">→</i></button></div><button class="skip" data-act="intro-go">Skip intro</button></div>';
-  document.body.appendChild(el);document.body.style.overflow="hidden";
-  introLayout(el);const onR=()=>introLayout(el);addEventListener("resize",onR);el._off=()=>removeEventListener("resize",onR);
-  requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove("closed")));
-  const cv=el.querySelector(".shot canvas");if(cv)introFX(cv);
-  INTRO_T.push(setTimeout(()=>{const b=el.querySelector(".gobtn");if(b)b.focus({preventScroll:true})},reduce?60:5300));
-  el.addEventListener("keydown",e=>{if(e.key==="Escape")introGo();if(e.key==="Tab"){const f=[...el.querySelectorAll("button")];const i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}});
-}
-function introGo(){
-  const el=$(".intro");if(!el||el._leaving)return;el._leaving=1;try{sessionStorage.setItem("gvIntro","1")}catch(e){}
-  INTRO_T.forEach(clearTimeout);INTRO_T=[];
-  const reduce=el.classList.contains("done");
-  el.classList.add("closed");padStop();if(INTRO_AUDIO){INTRO_AUDIO.pause();INTRO_AUDIO=null}
-  setTimeout(()=>{el.classList.add("out");document.body.style.overflow="";if(el._off)el._off();
-    if(S.sound&&radioSrc())radioPlay();const h=$("#app h1");if(h){h.setAttribute("tabindex","-1");h.focus({preventScroll:true})}},reduce?0:900);
-  setTimeout(()=>{cancelAnimationFrame(INTRO_RAF);el.remove()},reduce?700:1700);
-}
-/* Light, motion and lens effects layered on the entry still (positions are fractions of the picture). */
-function introFX(cv){
-  const ctx=cv.getContext("2d");let W,H,dpr,img={x:0,y:0,w:1,h:1};
-  const size=()=>{dpr=Math.min(devicePixelRatio||1,1.5);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
-    let w=W,h=W/SHOT_R;if(h<H){h=H;w=H*SHOT_R}img={x:(W-w)*.52,y:(H-h)*.5,w,h}};
-  size();addEventListener("resize",size);
-  const P=(fx,fy)=>[img.x+fx*img.w,img.y+fy*img.h];
-  const TAIL=[[.371,.88,.6],[.678,.871,.5],[.732,.889,.7],[.848,.894,.8]],LAMPS=[[.083,.537],[.171,.461],[.255,.674],[.342,.674],[.841,.722],[.66,.69]];
-  const VP=[.534,.79];
-  const streaks=Array.from({length:26},(_,i)=>({s:Math.random(),side:i%2?1:-1,off:.15+Math.random()*.85,sp:.35+Math.random()*.5,c:Math.random()<.5?"#fff1dc":"#ffb27a"}));
-  const dust=Array.from({length:34},()=>({x:Math.random(),y:Math.random(),r:.5+Math.random()*2.2,v:.004+Math.random()*.01,a:.15+Math.random()*.35}));
-  const glow=(x,y,r,col,a)=>{const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,"rgba(0,0,0,0)");ctx.globalAlpha=a;ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.globalAlpha=1};
-  const t0=performance.now();
-  const frame=now=>{const t=(now-t0)/1000,u=img.w/1562;ctx.clearRect(0,0,W,H);
-    ctx.globalCompositeOperation="lighter";
-    // main car taillights: glow + anamorphic streak
-    const pulse=.85+.15*Math.sin(t*2.1)+(Math.sin(t*.7)>.96?.25:0);
-    const [ax,ay]=P(.396,.905),[bx]=P(.652,.905);
-    for(let k=0;k<6;k++){const x=ax+(bx-ax)*k/5;glow(x,ay,46*u,"rgba(255,70,40,.9)",.22*pulse)}
-    let g=ctx.createLinearGradient(ax-420*u,0,bx+420*u,0);g.addColorStop(0,"rgba(255,80,50,0)");g.addColorStop(.3,"rgba(255,90,60,.35)");g.addColorStop(.5,"rgba(255,170,140,.55)");g.addColorStop(.7,"rgba(255,90,60,.35)");g.addColorStop(1,"rgba(255,80,50,0)");
-    ctx.globalAlpha=.5*pulse;ctx.fillStyle=g;ctx.fillRect(ax-420*u,ay-1.6*u,bx-ax+840*u,3.2*u);ctx.globalAlpha=1;
-    TAIL.forEach(([x,y,a],i)=>{const [px,py]=P(x,y);glow(px,py,26*u,"rgba(255,60,40,.9)",.25*a*(.8+.2*Math.sin(t*3+i)))});
-    LAMPS.forEach(([x,y],i)=>{const [px,py]=P(x,y);glow(px,py,(38+6*Math.sin(t*1.3+i*2))*u,"rgba(255,190,120,.9)",.28)});
-    // road speed streaks flowing from the vanishing point toward the camera
-    const [vx,vy]=P(VP[0],VP[1]);const [c1x,c1y]=P(.35,.6),[c2x]=P(.67,.6);ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.rect(c2x,c1y,c1x-c2x,H);ctx.clip("evenodd");
-    streaks.forEach(s=>{s.s+=s.sp*.016*(1+s.s*2.5);if(s.s>1){s.s=0;s.off=.15+Math.random()*.85}
-      const k=s.s*s.s,x=vx+s.side*(s.off*img.w*.75)*k,y=vy+(H-vy+40*u)*k,len=(10+160*k)*u;
-      const dx=s.side*s.off*img.w*.75,dy=H-vy,dl=Math.hypot(dx,dy);
-      ctx.strokeStyle=s.c;ctx.globalAlpha=Math.min(.55,k*1.3);ctx.lineWidth=Math.max(.6,2.6*k*u*2);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-dx/dl*len,y-dy/dl*len);ctx.stroke()});
-    ctx.globalAlpha=1;ctx.restore();
-    // floating dust and bokeh catching the sunset
-    dust.forEach(d=>{d.x+=d.v*.06;d.y-=d.v*.02;if(d.x>1)d.x=0;if(d.y<0)d.y=1;glow(d.x*W,d.y*H,d.r*6,"rgba(255,200,160,.9)",d.a*.4)});
-    // sun bloom behind the skyline
-    const [sx,sy]=P(.5,.42);glow(sx,sy,img.w*.35,"rgba(255,140,90,.5)",.18+.04*Math.sin(t*.5));
-    ctx.globalCompositeOperation="source-over";
-    INTRO_RAF=requestAnimationFrame(frame)};
-  INTRO_RAF=requestAnimationFrame(frame);
-}
-
+function introWanted(){return window.GrooveIntro?.shouldStart(S.route,PREVIEW.on)||false}
+function showIntro(){window.GrooveIntro?.start({logo:LOGO,preview:PREVIEW.on})}
+function introGo(){window.GrooveIntro?.welcome()}
 /* ---------- Grooveville Radio = exclusive Grooveville songs ----------
    Radio and Sound On both play the founder's Sound On rotation of Grooveville Originals through the shared player (music.js).
    These wrappers keep older callers (Watch Live hand-off) working. */
@@ -8381,8 +8310,8 @@ function render(){
 }
 function route(){S.route=(location.hash||"#home").slice(1)||"home"}
 /* bridge for the separately loaded portal scripts (/portal/*.js) */
-window.GV=Object.freeze({get S(){return S},render:()=>render(),teamShell:(t,b)=>teamShell(t,b),openModal:(h,m)=>openModal(h,m),closeModal:()=>closeModal(),toast:m=>toast(m),brandLogo:id=>{try{return (BR[id]&&brandInfo(id).logo)||""}catch(e){return ""}}});
-window.addEventListener("hashchange",()=>{S.navCount++;route();render();window.scrollTo(0,0)});
+window.GV=Object.freeze({get S(){return S},render:()=>render(),startIntro:()=>{if(introWanted())showIntro()},teamShell:(t,b)=>teamShell(t,b),openModal:(h,m)=>openModal(h,m),closeModal:()=>closeModal(),toast:m=>toast(m),brandLogo:id=>{try{return (BR[id]&&brandInfo(id).logo)||""}catch(e){return ""}}});
+window.addEventListener("hashchange",()=>{S.navCount++;route();render();window.scrollTo(0,0);if(introWanted())showIntro()});
 
 /* ---------- events ---------- */
 const byId=(col,id)=>S[col].find(x=>x.id===id);
