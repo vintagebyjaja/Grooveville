@@ -3,26 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Grooveville LLC, The Creative House: entertainment, rentals and Shadow Crown Universe, rooted in Charlotte, NC.">
+<meta name="description" content="Grooveville LLC, The Creative House: entertainment, rentals and stories, rooted in Charlotte, NC.">
 <meta name="theme-color" content="#0C0C0E">
 <script src="/groove-future.js?v=groove-future-2"></script>
 <script defer src="/groove-intro.js?v=1"></script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Grooveville LLC">
-<meta property="og:title" content="Grooveville | The Creative House">
-<meta property="og:description" content="Different worlds. One Groove. Entertainment, rentals and Shadow Crown Universe, from Charlotte, NC.">
-<meta property="og:url" content="https://grooveville.org/">
-<meta property="og:image" content="https://grooveville.org/media/og-share-v2.jpg">
+<meta property="og:title" content="Grooveville Charlotte | The Creative House">
+<meta property="og:description" content="Different worlds. One Groove. Entertainment, rentals and stories in Charlotte, NC.">
+<meta property="og:url" content="https://charlotte.grooveville.org/">
+<meta property="og:image" content="https://charlotte.grooveville.org/media/gv-home-share-v3.jpg">
+<meta property="og:image:secure_url" content="https://charlotte.grooveville.org/media/gv-home-share-v3.jpg">
+<meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Grooveville LLC: Different worlds. One Groove. The Grooveville app on a phone with Music, Live, Food, Ecosystem, Shadow Crown and TV, at grooveville.org">
-<meta property="og:image" content="https://grooveville.org/media/og-square-v2.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="1200">
+<meta property="og:image:alt" content="Grooveville LLC peach logo against a futuristic Charlotte skyline, with Different worlds. One Groove.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Grooveville | The Creative House">
-<meta name="twitter:description" content="Different worlds. One Groove.">
-<meta name="twitter:image" content="https://grooveville.org/media/og-share-v2.jpg">
+<meta name="twitter:title" content="Grooveville Charlotte | The Creative House">
+<meta name="twitter:description" content="Different worlds. One Groove. Entertainment, rentals and stories in Charlotte, NC.">
+<meta name="twitter:image" content="https://charlotte.grooveville.org/media/gv-home-share-v3.jpg">
+<meta name="twitter:image:alt" content="Grooveville LLC logo and Charlotte skyline">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
@@ -1557,7 +1557,7 @@ html.fbopen{overflow:hidden}
 </style>
 
 <link rel="stylesheet" href="/portal/portal.css?v=groove-future-2">
-<link rel="stylesheet" href="/groove-future.css?v=groove-future-7">
+<link rel="stylesheet" href="/groove-future.css?v=groove-future-8">
 </head>
 <body>
 <header class="nav"><div class="wrap">
@@ -1972,16 +1972,13 @@ function upcomingPublic(brand,n){
 const pnext=(h,l)=>'<div class="pnext"><a href="'+h+'">'+l+' <span class="arrowbtn" aria-hidden="true">→</span></a></div>';
 function viewHome(){
   const H={...siteCfg("home")},SH={...stv("home")},acc=ACCENTS[SH.accent]||ACCENTS.peach;
-  if(/\b(?:nine|9) companies\b/i.test(H.heroP||""))H.heroP="Entertainment, rentals and the world of Shadow Crown Universe.";
-  if(/\b(?:nine|9) companies\b/i.test(SH.kicker2||""))SH.kicker2="Entertainment. Rentals. Stories.";
-  if(/^(?:#vine|#brands)$/.test(SH.heroLink||"")||tuckedCompanyLink(SH.heroLink)){SH.heroLink="#b-scu";SH.heroBtn="Explore Shadowcrown";}else if(/^#calendar(?:[/?]|$)/.test(SH.heroLink||"")){SH.heroLink="#events";SH.heroBtn="Explore Events";}
-  const parts={quick:homeQuick(SH.quick),story:homeStory(SH.story)},order=(Array.isArray(SH.order)?SH.order:["quick","story"]).filter(k=>parts[k]!==undefined);
-  Object.keys(parts).forEach(k=>{if(!order.includes(k))order.push(k)});
-  const bot=order.map(k=>parts[k]).filter(Boolean).join("");
-  return '<section class="hh hh2 gf-home-universe al-'+(SH.align==="center"?"center":"left")+'" data-edit="home.hero" style="--acc:'+acc+'"><div class="bgimg" aria-hidden="true"></div><span class="glow g1" aria-hidden="true"></span><span class="glow g2" aria-hidden="true"></span>'+
-    '<div class="wrap hhin"><div class="hhtx gf-brand-home"><img class="gf-home-mark" src="'+LOGO+'" alt="Grooveville LLC logo" width="168" height="168"><div class="kicker">'+esc(H.heroEyebrow)+'</div><h1 class="disp">'+esc(H.heroA)+' <em>'+esc(H.heroB)+'</em></h1>'+(SH.kicker2?'<div class="caps">'+esc(SH.kicker2)+'</div>':'')+'<p>'+esc(H.heroP)+'</p>'+
-    '<div class="ctas"><a class="btn peach arr" href="'+esc(SH.heroLink||"#vine")+'">'+esc(SH.heroBtn||"Explore the Groove")+' <i aria-hidden="true">→</i></a></div></div>'+
-    (bot?'<div class="hhbot n'+order.filter(k=>parts[k]).length+'">'+bot+'</div>':'')+'</div><div class="loc">Charlotte, NC<br><b>People. Ideas. Places.</b></div></section>'+(window.GrooveArchive?.home()||'');
+  const strap=String(SH.kicker2||"Entertainment. Rentals. Stories.");
+  const safeStrap=/(?:shadow\s*crown|\b(?:nine|9) companies\b)/i.test(strap)?"Entertainment. Rentals. Stories.":strap;
+  const desc=String(H.heroP||"").trim();
+  const showDesc=desc&&!/(?:shadow\s*crown|\b(?:nine|9) companies\b)/i.test(desc)&&desc!==safeStrap;
+  return '<section class="hh hh2 gf-home-universe gf-home-welcome al-center" data-edit="home.hero" style="--acc:'+acc+'"><div class="bgimg" aria-hidden="true"></div>'+
+    '<div class="gf-home-walkers" aria-hidden="true"><span class="gf-walker gf-walker-a"></span><span class="gf-walker gf-walker-b"></span><span class="gf-walker gf-walker-c"></span><span class="gf-walker gf-walker-d"></span></div>'+
+    '<div class="wrap hhin"><div class="hhtx gf-brand-home"><div class="gf-home-orb"><img src="/media/gv-home-sphere-still.webp" alt="Grooveville LLC logo" width="176" height="176"><span aria-hidden="true"></span></div><div class="kicker">'+esc(H.heroEyebrow)+'</div><h1 class="disp">'+esc(H.heroA)+' <em>'+esc(H.heroB)+'</em></h1><div class="caps">'+esc(safeStrap)+'</div>'+(showDesc?'<p>'+esc(desc)+'</p>':'')+'</div></div></section>';
 }
 function homeStory(st){
   return '<a class="story gtile ga-story-link" href="#archive" style="--glow:var(--acc)"><span class="sbg" aria-hidden="true"></span><span class="sk">Feel the Experience</span><span class="pbtn" aria-hidden="true">→</span><span class="sr">Explore the Groove Archive</span></a>';
