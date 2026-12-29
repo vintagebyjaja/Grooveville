@@ -291,11 +291,19 @@ html[data-gf-paused] :is(.nav-media,.mm-media,.guide-project,a[href="#music"],a[
 .hh.gf-home-welcome .gf-brand-home .kicker{color:var(--gf-text);text-align:center;letter-spacing:.18em}
 .hh.gf-home-welcome .gf-brand-home .caps{color:var(--gf-text);margin:23px 0 0;letter-spacing:.19em;font-size:clamp(11px,1.2vw,15px);line-height:1.65;text-wrap:balance}
 .hh.gf-home-welcome .gf-brand-home p{color:var(--gf-text);font-size:1rem;max-width:48ch;line-height:1.5;margin:10px 0 0!important;text-wrap:balance}
-.gf-home-orb{display:block;position:relative;width:clamp(126px,14vw,176px);height:auto;aspect-ratio:1;margin:0 auto 23px;flex-shrink:0;filter:drop-shadow(0 10px 19px var(--gf-glow));animation:gf-orb-float 5s ease-in-out infinite}
-.gf-home-orb img{display:block;width:100%;height:100%;border-radius:50%;object-fit:contain}
-.gf-home-orb>span{position:absolute;inset:0;border-radius:50%;background-image:url('/media/gv-home-sphere.webp');background-size:3300% 100%;background-repeat:no-repeat;background-position:0% 0;animation:gf-orb-turn 6.8s steps(32,end) infinite}
-@keyframes gf-orb-turn{to{background-position:100% 0}}
-@keyframes gf-orb-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+/* The approved peach mark rotates in place as a layered 3D extrusion.
+   The stage retains its dimensions throughout the rotation; only the rotor is transformed. */
+.gf-logo-stage{display:block;position:relative;width:clamp(208px,25vw,310px);aspect-ratio:720/586;margin:0 auto 19px;flex-shrink:0;perspective:1000px;perspective-origin:50% 50%}
+.gf-logo-rotor{position:absolute;inset:0;transform-style:preserve-3d;animation:gf-logo-360 10s linear infinite;will-change:transform}
+.gf-logo-face,.gf-logo-depth{position:absolute;inset:0;display:block}
+.gf-logo-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.gf-logo-front{transform:translateZ(8.6px)}
+.gf-logo-back{transform:translateZ(-8.6px) rotateY(180deg)}
+.gf-logo-face img{display:block;width:100%;height:100%;object-fit:contain;max-width:none}
+.gf-logo-back img{transform:scaleX(-1)}
+.gf-logo-depth{transform:translateZ(var(--z));background:hsl(19 67% var(--tone));mask:url('/media/gv-home-logo3d.webp') center/100% 100% no-repeat;-webkit-mask:url('/media/gv-home-logo3d.webp') center/100% 100% no-repeat}
+@keyframes gf-logo-360{from{transform:rotateY(0deg)}to{transform:rotateY(360deg)}}
+@supports not (transform-style:preserve-3d){.gf-logo-rotor{animation:none}.gf-logo-depth,.gf-logo-back{display:none}}
 .gf-home-walkers{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
 .gf-walker{position:absolute;width:calc(var(--walker-h)*.492);height:var(--walker-h);bottom:var(--walker-bottom);left:var(--walker-left);opacity:var(--walker-opacity,.82);animation:gf-walk-drift var(--walker-duration,18s) ease-in-out infinite alternate;animation-delay:var(--walker-delay,0s)}
 .gf-walker::before,.gf-walker::after{content:"";position:absolute;inset:0;background:var(--gf-walker-color);mask:var(--walker-mask) center/contain no-repeat;-webkit-mask:var(--walker-mask) center/contain no-repeat}
@@ -314,10 +322,10 @@ html[data-gf-paused] :is(.nav-media,.mm-media,.guide-project,a[href="#music"],a[
  .hh.gf-home-welcome .gf-brand-home h1{font-size:clamp(32px,9vw,54px);letter-spacing:-.045em}
  .hh.gf-home-welcome .gf-brand-home .kicker{letter-spacing:.13em;font-size:10px}
  .hh.gf-home-welcome .gf-brand-home .caps{margin-top:15px;letter-spacing:.13em}
- .gf-home-orb{margin-bottom:16px}
+ .gf-logo-stage{width:clamp(190px,57vw,250px);margin-bottom:15px}
  .gf-walker-a{--walker-h:82px;--walker-left:10%;--walker-bottom:15%}
  .gf-walker-b{--walker-h:62px;--walker-left:63%;--walker-bottom:21%}
  .gf-walker-c{--walker-h:98px;--walker-left:80%;--walker-bottom:10%}
  .gf-walker-d{display:none}
 }
-@media(prefers-reduced-motion:reduce){.gf-home-orb,.gf-home-orb>span,.gf-walker{animation:none!important}.gf-home-orb>span{display:none}}
+@media(prefers-reduced-motion:reduce){.gf-logo-rotor,.gf-walker{animation:none!important}.gf-logo-depth,.gf-logo-back{display:none}.gf-logo-front{transform:none}}
